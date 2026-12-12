@@ -2208,15 +2208,29 @@ ALIMENTAZIONE GIORNALIERA:
         // Ricostruisce le righe di una pagina PDF raggruppando i frammenti per altezza
         function pdfItemsToText(items) {
             const rows = [];
+            let minX = Infinity, maxX = 0;
             items.forEach(it => {
                 if (!it.str || !it.str.trim()) return;
                 const x = it.transform[4], y = it.transform[5];
+                minX = Math.min(minX, x); maxX = Math.max(maxX, x + (it.width || 0));
                 let row = rows.find(r => Math.abs(r.y - y) < 3);
                 if (!row) { row = { y, parts: [] }; rows.push(row); }
-                row.parts.push({ x, s: it.str });
+                row.parts.push({ x, w: it.width || 0, s: it.str });
             });
             rows.sort((a, b) => b.y - a.y);
-            return rows.map(r => r.parts.sort((a, b) => a.x - b.x).map(p => p.s).join(' ').replace(/\s+/g, ' ').trim()).join('\n');
+            const range = Math.max(1, maxX - minX);
+            return rows.map(r => {
+                const parts = r.parts.sort((a, b) => a.x - b.x);
+                let out = '', prevEnd = null;
+                parts.forEach(p => {
+                    // Un salto largo tra due frammenti = cambio di colonna (doppio spazio)
+                    out += (prevEnd === null ? '' : (p.x - prevEnd > 8 ? '  ' : ' ')) + p.s.trim();
+                    prevEnd = p.x + p.w;
+                });
+                // Riga che inizia lontano dalla prima colonna = seguito di una cella (es. note a capo)
+                const late = parts[0].x - minX > range * 0.3;
+                return (late ? '>> ' : '') + out.replace(/ {3,}/g, '  ').trim();
+            }).join('\n');
         }
 
         async function extractTextFromPDF(file) {
@@ -2380,13 +2394,15 @@ ALIMENTAZIONE GIORNALIERA:
 
             const groups = [['exercise', '🏋️ Esercizi'], ['meal', '🥗 Pasti']];
             groups.forEach(([kind, label]) => {
-                const idxs = reviewItems.map((it, i) => i).filter(i => reviewItems[i].kind === kind);
-                if (!idxs.length) return;
+                const allIdx = reviewItems.map((it, i) => i).filter(i => reviewItems[i].kind === kind);
+                const sessions = [...new Set(allIdx.map(i => reviewItems[i].data.session || ''))];
+                sessions.forEach(sk => {
+                const idxs = allIdx.filter(i => (reviewItems[i].data.session || '') === sk);
                 const head = document.createElement('div');
                 head.className = 'flex items-center justify-between gap-2 pt-1';
                 const t = document.createElement('p');
                 t.className = 'text-[11px] font-bold uppercase tracking-wider text-slate-400';
-                t.textContent = label + ' (' + idxs.length + ')';
+                t.textContent = (sk ? sk : label) + ' (' + idxs.length + ')';
                 head.appendChild(t);
                 const bulkWrap = document.createElement('div');
                 bulkWrap.className = 'flex items-center gap-1.5';
@@ -2422,6 +2438,7 @@ ALIMENTAZIONE GIORNALIERA:
                     row.appendChild(makeDaySelect(it.day, v => { it.day = v; updateReviewSummary(); }));
                     list.appendChild(row);
                 });
+                });
             });
             setReviewMode(reviewMode);
             updateReviewSummary();
@@ -2456,7 +2473,7 @@ ALIMENTAZIONE GIORNALIERA:
                 days.forEach(di => {
                     perDay[di] = perDay[di] || { exercises: [], meals: [] };
                     const c = JSON.parse(JSON.stringify(it.data));
-                    delete c.dayHint;
+                    delete c.dayHint; delete c.session; delete c.sessionTitle;
                     c.id = c.id + '-' + di + '-' + perDay[di].exercises.length + perDay[di].meals.length;
                     c.completed = false;
                     (it.kind === 'exercise' ? perDay[di].exercises : perDay[di].meals).push(c);
@@ -2468,7 +2485,8 @@ ALIMENTAZIONE GIORNALIERA:
                 const day = weekData[di], add = perDay[di];
                 if (add.exercises.length) {
                     day.exercises = reviewMode === 'replace' ? add.exercises : (day.exercises || []).concat(add.exercises);
-                    day.workoutTitle = reviewMeta.dayTitles[di] || reviewMeta.title;
+                    const firstSess = assigned.find(it => it.kind === 'exercise' && it.data.sessionTitle && (it.day === 'all' || Number(it.day) === di));
+                    day.workoutTitle = reviewMeta.dayTitles[di] || (firstSess && firstSess.data.sessionTitle) || reviewMeta.title;
                     day.duration = day.exercises.length + ' esercizi';
                 }
                 if (add.meals.length) {
@@ -2499,13 +2517,40 @@ ALIMENTAZIONE GIORNALIERA:
             const exercises = [];
             const meals = [];
             const skipped = [];
+            let session = '', sessionTitle = '', lastEx = null, lastWasEx = false;
             const dayTitles = {};
             let currentDay = null;
 
-            lines.forEach(raw => {
+            lines.forEach(rawLine => {
+                const wasEx = lastWasEx; lastWasEx = false;
+                // Seguito di una cella della riga precedente (note a capo): lo si aggiunge alla nota
+                if (/^>>\s/.test(rawLine)) {
+                    if (wasEx && lastEx) { lastEx.note = ((lastEx.note || '') + ' ' + rawLine.replace(/^>>\s*/, '').replace(/\s{2,}/g, ' ')).trim(); lastWasEx = true; }
+                    return;
+                }
+                const raw = rawLine;
+                const cell0 = raw.split(/\s{2,}|\t/)[0].trim();
                 // Via i punti elenco (anche quelli letti male dall'OCR) e gli spazi doppi; × diventa x
                 let line = raw.replace(/^[\-–—•*·●○▪■□◦>»«°©®~|]+\s*/, '').replace(/^[eo]\s+(?=[A-ZÀ-Ý])/, '').replace(/[×✕✖]/g, 'x').replace(/\s{2,}/g, ' ').trim();
                 if (!line) return;
+
+                if (/^(esercizio\b.*(recupero|serie)|scheda di allenamento|.*\bpage \d+ of \d+|.*\bpagina \d+ di \d+)/i.test(line)) return;
+
+                // Intestazione di seduta (es. "1 — SPALLE & DORSO", "Giorno 2: Gambe")
+                const sess = line.match(/^(\d{1,2})\s*[—–\-.)]\s*([A-ZÀ-Ý][^\d]{2,})$/) || line.match(/^((?:giorno|seduta|sessione|day|workout)\s*(?:\d+|[A-F]))\b\s*[:\-–—]?\s*(.*)$/i);
+                if (sess && !/\bx\b/i.test(line)) {
+                    const isNum = /^\d/.test(sess[1]);
+                    sessionTitle = (sess[2] || '').trim().toLowerCase().replace(/(^|\s)([a-zà-ü])/g, (m, a, b) => a + b.toUpperCase());
+                    session = isNum ? `${sess[1]} — ${sessionTitle}` : (sess[1] + (sessionTitle ? ' — ' + sessionTitle : ''));
+                    return;
+                }
+
+                // Seguito del nome / alternativa dell'esercizio precedente ("oppure ...", "(o 4x8)")
+                if (wasEx && lastEx && (/^(oppure|ossia|o|ovvero)\b/i.test(cell0) || /^\(/.test(cell0) || !/\d/.test(cell0) && cell0.split(/\s+/).length <= 6 && /^[a-zà-ü(]/.test(cell0))) {
+                    if (!/^\(/.test(cell0)) lastEx.name = (lastEx.name + ' ' + cell0.replace(/\s*\(.*?\)\s*/g, ' ')).replace(/\s+/g, ' ').trim();
+                    lastWasEx = true;
+                    return;
+                }
 
                 // Intestazione di giorno (es. "Lunedì", "Martedì 12/10 - Petto", "Mer:")
                 const dayNames = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'];
@@ -2562,19 +2607,31 @@ ALIMENTAZIONE GIORNALIERA:
                     return;
                 }
 
-                // Esercizi: nome + serie x ripetizioni (es. 4x8, 3 x 10, 3x10-12) + carico e recupero
-                const exMatch = line.match(/^(.+?)\s+(\d+)\s*x\s*(\d+(?:\s*[-–\/]\s*\d+)?)\s*(.*)$/i);
+                // Esercizi: nome + serie (4x8, 3 x 10-12, 4 x Max, piramide 20-6-20-6) + recupero/carico/note
+                const exMatch = line.match(/^(.+?)\s+(\d+(?:-\d+){2,}|\d+(?:-\d+)?\s*x\s*(?:\d+(?:\s*[-–\/]\s*\d+)?|max))(?![\d])\s*(.*)$/i);
                 if (exMatch) {
                     const name = exMatch[1].trim();
-                    const sets = `${exMatch[2]} × ${exMatch[3].replace(/\s+/g, '')} rip`;
-                    const rest = exMatch[4].trim();
+                    const rawSets = exMatch[2].replace(/\s+/g, '');
+                    let sets;
+                    if (/x/i.test(rawSets)) {
+                        const [, a, b] = rawSets.match(/^(\d+(?:-\d+)?)x(.+)$/i);
+                        sets = `${a} × ${/^max$/i.test(b) ? 'Max' : b + ' rip'}`;
+                    } else {
+                        sets = `${rawSets.split('-').length} serie: ${rawSets}`;
+                    }
+                    let rest = exMatch[3].replace(/^\(.*?\)\s*/, '').trim();
                     const kg = rest.match(/(\d+(?:[.,]\d+)?)\s*kg/i);
                     const recMin = rest.match(/rec\w*\.?\s*[:\-]?\s*(\d+)\s*(?:min|')/i);
+                    const recQuote = rest.match(/^(\d+(?:\s*-\s*\d+)?)\s*(?:["”″“]|''|s\b|sec\b)/i);
                     const recSec = rest.match(/rec\w*\.?\s*[:\-]?\s*(\d+)\s*(?:s\b|sec|")?/i);
                     const parts = [];
+                    let note = rest;
                     if (kg) parts.push(`${kg[1]} kg`);
                     if (recMin) parts.push(`${recMin[1]} min rec`);
+                    else if (recQuote) { parts.push(`${recQuote[1].replace(/\s+/g, '')}s rec`); note = rest.slice(recQuote[0].length).trim(); }
                     else if (recSec) parts.push(`${recSec[1]}s rec`);
+                    else if (/^\d+(?:-\d+)?$/.test(rest.split(/\s+/)[0] || '')) { parts.push(`${rest.split(/\s+/)[0]}s rec`); note = rest.split(/\s+/).slice(1).join(' '); }
+                    note = note.replace(/^[—–\-]\s*$/, '').trim();
                     const load = parts.length ? parts.join(' • ') : (rest || 'Carico personalizzato');
 
                     let svgType = 'bench';
@@ -2583,9 +2640,11 @@ ALIMENTAZIONE GIORNALIERA:
                     else if (/alzat|spall|lento|shoulder/i.test(name)) svgType = 'shoulder';
                     else if (/plank|addom|core/i.test(name)) svgType = 'core';
 
-                    exercises.push({
+                    const exObj = {
                         id: 'ocr-e-' + Date.now() + Math.random(),
                         dayHint: currentDay,
+                        session, sessionTitle,
+                        note: parts.length ? note : '',
                         name,
                         sets,
                         load,
@@ -2597,12 +2656,14 @@ ALIMENTAZIONE GIORNALIERA:
                             'Rispetta il tempo di recupero indicato prima della serie successiva.'
                         ],
                         mistake: 'Accorciare il movimento o perdere il controllo posturale nelle ultime ripetizioni.'
-                    });
+                    };
+                    exercises.push(exObj);
+                    lastEx = exObj; lastWasEx = true;
                     return;
                 }
 
                 // Righe troppo corte sono quasi sempre rumore dell'OCR: le ignoriamo in silenzio
-                if (line.length > 3) skipped.push(line);
+                if (line.length > 3 && line.split(/\s+/).length < 8) skipped.push(line);
             });
 
             return { workoutTitle, exercises, meals, skipped, dayTitles };
