@@ -79,7 +79,7 @@
             <div class="flex items-center justify-between gap-2 mb-4">
                 <div class="min-w-0">
                     <p class="text-xs font-semibold uppercase tracking-wider text-slate-400 truncate" id="current-date-label">Settimana Corrente</p>
-                    <h1 class="text-xl font-extrabold text-slate-900 tracking-tight">Ciao, Marco 👋</h1>
+                    <h1 id="greeting" onclick="openNameModal()" title="Tocca per cambiare nome" class="text-xl font-extrabold text-slate-900 tracking-tight cursor-pointer truncate">Ciao 👋</h1>
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
                     <button onclick="openPlansModal()" class="flex items-center gap-1.5 bg-indigo-50 hover:bg-indigo-100 active:scale-95 text-indigo-700 border border-indigo-200/80 text-xs font-bold px-3 py-2.5 rounded-2xl transition-all">
@@ -574,6 +574,22 @@
             <!-- Reset -->
             <button type="button" onclick="resetAllData()" class="w-full text-xs font-bold text-rose-600 hover:bg-rose-50 border border-rose-200 py-2.5 rounded-xl transition">Cancella tutti i dati di questo dispositivo</button>
         </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODALE 7: NOME UTENTE (PRIMO AVVIO / MODIFICA)                        -->
+    <!-- ===================================================================== -->
+    <div id="name-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4" onclick="closeModalOnBackdrop(event, 'name-modal')">
+        <form onsubmit="saveName(event)" class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl modal-animate">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-lg">Benvenuto</span>
+            <h3 class="text-xl font-extrabold text-slate-900 mt-1.5">Come ti chiami?</h3>
+            <p class="text-xs text-slate-500 mt-0.5 mb-4">Lo uso per il saluto. Resta salvato solo su questo dispositivo.</p>
+            <input type="text" id="name-input" maxlength="30" autocomplete="given-name" placeholder="Il tuo nome" class="w-full px-3.5 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500 mb-3">
+            <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="closeNameModal()" class="bg-white hover:bg-slate-50 active:scale-95 text-slate-700 border border-slate-200 text-xs font-bold py-3 rounded-xl transition">Salta</button>
+                <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs font-bold py-3 rounded-xl shadow-xs transition">Salva</button>
+            </div>
+        </form>
     </div>
 
     <script>
@@ -1385,6 +1401,8 @@
             }
             try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
             setupAppleIcon();
+            renderGreeting();
+            if (!askedName) openNameModal();
         }
 
         // Renderizza la barra dei 7 giorni della settimana
@@ -1845,6 +1863,7 @@
                 if (modalId === 'plans-modal') closePlansModal();
                 if (modalId === 'week-modal') closeWeekPicker();
                 if (modalId === 'backup-modal') closeBackupModal();
+                if (modalId === 'name-modal') closeNameModal();
             }
         }
 
@@ -2353,6 +2372,37 @@ ALIMENTAZIONE GIORNALIERA:
         const STORAGE_KEY = 'fitday-data-v1';
         let saveWarned = false;
         let lastSavedAt = null;
+        let userName = '';
+        let askedName = false;
+
+        // ---- Nome utente (il browser non può leggere il nome del sistema: lo chiediamo una volta) ----
+        function renderGreeting() {
+            document.getElementById('greeting').textContent = userName ? `Ciao, ${userName} 👋` : 'Ciao 👋';
+        }
+
+        function openNameModal() {
+            document.getElementById('name-input').value = userName;
+            const modal = document.getElementById('name-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => document.getElementById('name-input').focus(), 120);
+        }
+
+        function closeNameModal() {
+            const modal = document.getElementById('name-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            askedName = true; // non lo richiede a ogni avvio
+            saveState();
+        }
+
+        function saveName(event) {
+            event.preventDefault();
+            userName = document.getElementById('name-input').value.trim().slice(0, 30);
+            renderGreeting();
+            closeNameModal();
+            if (userName) showToast(`Piacere, ${userName}! 👋`);
+        }
 
         // Fotografia completa dello stato: settimane, completamenti, piano attivo
         function buildSnapshot() {
@@ -2361,6 +2411,8 @@ ALIMENTAZIONE GIORNALIERA:
                 version: 1,
                 savedAt: new Date().toISOString(),
                 activePlanName: document.getElementById('active-plan-name').textContent,
+                userName,
+                askedName,
                 activePlanDays,
                 weeks: weeksList.map(w => ({ key: w.key, days: w.days }))
             };
@@ -2378,6 +2430,9 @@ ALIMENTAZIONE GIORNALIERA:
                 return { key: w.key, monday: new Date(y, m - 1, d), days: w.days };
             }).sort((a, b) => a.monday - b.monday);
             if (Array.isArray(s.activePlanDays) && s.activePlanDays.length) activePlanDays = s.activePlanDays;
+            if (typeof s.userName === 'string') userName = s.userName.slice(0, 30);
+            if (typeof s.askedName === 'boolean') askedName = s.askedName;
+            renderGreeting();
             if (s.activePlanName) document.getElementById('active-plan-name').textContent = s.activePlanName;
         }
 
