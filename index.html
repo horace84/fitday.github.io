@@ -76,20 +76,29 @@
         <!-- HEADER & CALENDARIO SETTIMANALE -->
         <header class="bg-white/90 backdrop-blur-md sticky top-0 z-20 border-b border-slate-200/70 px-5 pt-5 pb-4 rounded-b-3xl shadow-sm">
             <!-- Riga Superiore: Saluto + Azioni Rapide -->
-            <div class="flex items-center justify-between gap-2 mb-4">
-                <!-- Sinistra: saluto + gestione dati -->
-                <div class="min-w-0 flex items-center gap-2">
+            <div class="flex items-start justify-between gap-2 mb-4">
+                <!-- Sinistra: saluto, sotto Dati e Misure -->
+                <div class="min-w-0 flex flex-col gap-2">
                     <h1 id="greeting" onclick="openNameModal()" title="Tocca per cambiare nome" class="min-w-0 text-xl font-extrabold text-slate-900 tracking-tight cursor-pointer truncate">Ciao 👋</h1>
-                    <button onclick="openBackupModal()" title="Backup e dati" aria-label="Backup e dati" class="shrink-0 flex items-center justify-center bg-white hover:bg-slate-50 active:scale-95 text-slate-700 border border-slate-200 p-2 rounded-xl shadow-sm transition-all">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 0v3.75m-16.5-3.75v3.75m16.5 0v3.75C20.25 16.153 16.556 18 12 18s-8.25-1.847-8.25-4.125v-3.75m16.5 0c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125"/>
-                        </svg>
-                    </button>
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="openBackupModal()" title="Gestione dati: backup e ripristino" aria-label="Gestione dati" class="shrink-0 flex items-center gap-1.5 bg-white hover:bg-slate-50 active:scale-95 text-slate-700 border border-slate-200 text-[11px] font-bold px-2.5 py-1.5 rounded-xl shadow-sm transition-all">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 0v3.75m-16.5-3.75v3.75m16.5 0v3.75C20.25 16.153 16.556 18 12 18s-8.25-1.847-8.25-4.125v-3.75m16.5 0c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125"/>
+                            </svg>
+                            <span>Dati</span>
+                        </button>
+                        <button onclick="openAnthroModal()" title="Dati antropometrici: misure, BMR e TDEE" aria-label="Dati antropometrici" class="shrink-0 flex items-center gap-1.5 bg-white hover:bg-slate-50 active:scale-95 text-slate-700 border border-slate-200 text-[11px] font-bold px-2.5 py-1.5 rounded-xl shadow-sm transition-all">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z"/>
+                            </svg>
+                            <span>Misure</span>
+                        </button>
+                    </div>
                 </div>
-                <!-- Destra: azioni + data sopra -->
+                <!-- Destra: data in alto, sotto le azioni -->
                 <div class="shrink-0 flex flex-col items-end gap-1.5">
-                    <p class="max-w-full text-[11px] font-semibold uppercase tracking-wider text-slate-400 truncate" id="current-date-label">Settimana Corrente</p>
-                    <div class="flex items-center gap-2">
+                  <p class="max-w-full text-[11px] font-semibold uppercase tracking-wider text-slate-400 truncate" id="current-date-label">Settimana Corrente</p>
+                  <div class="flex items-center gap-2">
                     <button onclick="openPlansModal()" class="flex items-center gap-1.5 bg-indigo-50 hover:bg-indigo-100 active:scale-95 text-indigo-700 border border-indigo-200/80 text-xs font-bold px-3 py-2.5 rounded-2xl transition-all">
                         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/>
@@ -594,6 +603,119 @@
                 <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs font-bold py-3 rounded-xl shadow-xs transition">Salva</button>
             </div>
         </form>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODALE 8: DATI ANTROPOMETRICI (PROFILO / MISURE / COMPOSIZIONE)       -->
+    <!-- ===================================================================== -->
+    <div id="anthro-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden items-end sm:items-center justify-center p-0 sm:p-4" onclick="closeModalOnBackdrop(event, 'anthro-modal')">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl modal-animate max-h-[92vh] flex flex-col">
+            <div class="px-6 pt-6 pb-3">
+                <div class="flex items-start justify-between gap-3 mb-3">
+                    <div>
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg">Antropometria</span>
+                        <h3 class="text-xl font-extrabold text-slate-900 mt-1.5">Misure e metabolismo</h3>
+                        <p class="text-xs text-slate-500 mt-0.5">Stima di BMR, TDEE e composizione corporea</p>
+                    </div>
+                    <button type="button" onclick="closeAnthroModal()" class="p-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+                <div class="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-2xl">
+                    <button type="button" id="tab-an-profile" onclick="switchAnthroTab('profile')" class="py-2 text-xs font-bold rounded-xl bg-white text-emerald-700 shadow-xs transition">Profilo</button>
+                    <button type="button" id="tab-an-measures" onclick="switchAnthroTab('measures')" class="py-2 text-xs font-bold rounded-xl text-slate-500 transition">Misure</button>
+                    <button type="button" id="tab-an-comp" onclick="switchAnthroTab('comp')" class="py-2 text-xs font-bold rounded-xl text-slate-500 transition">Composizione</button>
+                </div>
+            </div>
+
+            <form id="anthro-form" oninput="refreshAnthro()" onsubmit="event.preventDefault(); saveAnthro();" class="flex-1 min-h-0 overflow-y-auto px-6 pb-4">
+
+                <!-- TAB PROFILO -->
+                <div id="panel-an-profile" class="space-y-3.5">
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1" for="an-birth">Data di nascita</label>
+                            <input type="date" id="an-birth" class="w-full px-3 py-2.5 text-base bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Età</label>
+                            <div id="an-age-label" class="px-3 py-2.5 text-base font-bold text-slate-800 bg-slate-100 rounded-xl">—</div>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1" for="an-sex">Sesso biologico</label>
+                        <select id="an-sex" class="w-full px-3 py-2.5 text-base bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-500">
+                            <option value="">Seleziona…</option>
+                            <option value="M">Maschio</option>
+                            <option value="F">Femmina</option>
+                        </select>
+                        <p class="text-[11px] text-slate-400 mt-1">Serve per le equazioni predittive (Mifflin-St Jeor, US Navy).</p>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1" for="an-height">Altezza (cm)</label>
+                            <input type="text" inputmode="decimal" id="an-height" placeholder="es. 178" class="w-full px-3 py-2.5 text-base bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1" for="an-weight">Peso attuale (kg)</label>
+                            <input type="text" inputmode="decimal" id="an-weight" placeholder="es. 74,5" class="w-full px-3 py-2.5 text-base bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-500">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1" for="an-pal">Livello di attività (PAL)</label>
+                        <select id="an-pal" class="w-full px-3 py-2.5 text-base bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-500"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1" for="an-goal">Obiettivo</label>
+                        <select id="an-goal" class="w-full px-3 py-2.5 text-base bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-500"></select>
+                    </div>
+
+                    <!-- Risultati metabolici -->
+                    <div class="bg-gradient-to-br from-indigo-50 to-emerald-50 border border-slate-200/70 rounded-2xl p-4">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">Stime giornaliere</h4>
+                        <div id="an-metabolic-empty" class="text-xs text-slate-500">Compila data di nascita, sesso, altezza e peso per calcolare BMR e TDEE.</div>
+                        <div id="an-metabolic" class="hidden space-y-2">
+                            <div class="flex items-baseline justify-between"><span class="text-xs font-semibold text-slate-600">Metabolismo basale (BMR)</span><span class="text-base font-extrabold text-slate-900" id="an-bmr">—</span></div>
+                            <div class="flex items-baseline justify-between"><span class="text-xs font-semibold text-slate-600">Dispendio giornaliero (TDEE)</span><span class="text-base font-extrabold text-slate-900" id="an-tdee">—</span></div>
+                            <div class="flex items-baseline justify-between pt-2 border-t border-slate-200/80"><span class="text-xs font-bold text-emerald-800" id="an-target-label">Calorie obiettivo</span><span class="text-lg font-extrabold text-emerald-700" id="an-target">—</span></div>
+                            <p class="text-[11px] text-slate-500" id="an-katch"></p>
+                        </div>
+                        <p class="text-[11px] text-amber-700 mt-2.5 hidden" id="an-minor-note">Le formule sono validate per adulti: sotto i 18 anni i valori sono solo indicativi, meglio sentire un medico.</p>
+                        <p class="text-[10px] text-slate-400 mt-2.5 leading-relaxed">Stime indicative (equazione di Mifflin-St Jeor × PAL). Non sostituiscono il parere di un medico o di un nutrizionista.</p>
+                    </div>
+                </div>
+
+                <!-- TAB MISURE (CIRCONFERENZE) -->
+                <div id="panel-an-measures" class="hidden space-y-3.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1" for="an-check-date">Data della misurazione</label>
+                        <input type="date" id="an-check-date" class="w-full px-3 py-2.5 text-base bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-500">
+                        <p class="text-[11px] text-slate-400 mt-1">Con un metro da sarto, a muscoli rilassati. Salvando nello stesso giorno la misurazione viene aggiornata.</p>
+                    </div>
+                    <div id="an-circ-grid" class="grid grid-cols-2 gap-2.5"></div>
+                    <div>
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2 mt-1">Storico misurazioni</h4>
+                        <div id="an-history" class="space-y-1.5"></div>
+                    </div>
+                </div>
+
+                <!-- TAB COMPOSIZIONE CORPOREA -->
+                <div id="panel-an-comp" class="hidden space-y-3.5">
+                    <div id="an-derived" class="grid grid-cols-2 gap-2"></div>
+                    <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-4">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Hai una bilancia BIA o un plicometro?</h4>
+                        <p class="text-[11px] text-slate-500 leading-relaxed mb-3">Inserisci i valori misurati: sostituiscono la stima automatica. Se lasci vuoto, l'app calcola da sola quello che può (nel campo vedi il valore stimato).</p>
+                        <div id="an-bia-grid" class="grid grid-cols-2 gap-2.5"></div>
+                    </div>
+                </div>
+            </form>
+
+            <div class="px-6 py-4 border-t border-slate-100">
+                <button type="button" onclick="saveAnthro()" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-98 text-white font-bold text-sm py-3 rounded-2xl shadow-sm transition">Salva</button>
+            </div>
+        </div>
     </div>
 
     <script>
@@ -1868,6 +1990,7 @@
                 if (modalId === 'week-modal') closeWeekPicker();
                 if (modalId === 'backup-modal') closeBackupModal();
                 if (modalId === 'name-modal') closeNameModal();
+                if (modalId === 'anthro-modal') closeAnthroModal();
             }
         }
 
@@ -2378,6 +2501,7 @@ ALIMENTAZIONE GIORNALIERA:
         let lastSavedAt = null;
         let userName = '';
         let askedName = false;
+        let profile = null; // dati antropometrici (vedi sezione ANTROPOMETRIA), creato da defaultProfile()
 
         // ---- Nome utente (il browser non può leggere il nome del sistema: lo chiediamo una volta) ----
         function renderGreeting() {
@@ -2417,6 +2541,7 @@ ALIMENTAZIONE GIORNALIERA:
                 activePlanName: document.getElementById('active-plan-name').textContent,
                 userName,
                 askedName,
+                profile: getProfile(),
                 activePlanDays,
                 weeks: weeksList.map(w => ({ key: w.key, days: w.days }))
             };
@@ -2436,6 +2561,7 @@ ALIMENTAZIONE GIORNALIERA:
             if (Array.isArray(s.activePlanDays) && s.activePlanDays.length) activePlanDays = s.activePlanDays;
             if (typeof s.userName === 'string') userName = s.userName.slice(0, 30);
             if (typeof s.askedName === 'boolean') askedName = s.askedName;
+            if (s.profile && typeof s.profile === 'object') profile = sanitizeProfile(s.profile); // vecchi backup senza profilo: non lo cancellano
             renderGreeting();
             if (s.activePlanName) document.getElementById('active-plan-name').textContent = s.activePlanName;
         }
@@ -2586,6 +2712,403 @@ ALIMENTAZIONE GIORNALIERA:
                 link.href = c.toDataURL('image/png');
                 document.head.appendChild(link);
             } catch (e) {}
+        }
+
+        // =========================================================================
+        // ANTROPOMETRIA: BMR / TDEE, CIRCONFERENZE, COMPOSIZIONE CORPOREA
+        // =========================================================================
+        const PAL_LEVELS = {
+            sedentary: { factor: 1.2,   label: 'Sedentario',            hint: 'poco o nessun esercizio' },
+            light:     { factor: 1.375, label: 'Leggermente attivo',    hint: '1-2 allenamenti/sett.' },
+            moderate:  { factor: 1.55,  label: 'Moderatamente attivo',  hint: '3-4 allenamenti/sett.' },
+            high:      { factor: 1.725, label: 'Molto attivo',          hint: '5-6 allenamenti/sett.' },
+            extreme:   { factor: 1.9,   label: 'Estremamente attivo',   hint: 'sport intenso o lavoro fisico' }
+        };
+        const GOALS = {
+            recomp: { label: 'Ricomposizione corporea', delta: 0,     note: 'calorie di mantenimento' },
+            cut:    { label: 'Dimagrimento',            delta: -0.15, note: 'deficit del 15%' },
+            bulk:   { label: 'Ipertrofia',              delta: 0.10,  note: 'surplus del 10%' }
+        };
+
+        // Campi di ogni misurazione: [min, max, etichetta]
+        const CHECK_FIELDS = {
+            neck:   [10, 100, 'Collo'],
+            chest:  [30, 250, 'Torace'],
+            waist:  [30, 250, 'Vita'],
+            hips:   [30, 250, 'Fianchi'],
+            armR:   [10, 100, 'Braccio dx'],
+            armL:   [10, 100, 'Braccio sx'],
+            armFR:  [10, 100, 'Braccio dx contratto'],
+            armFL:  [10, 100, 'Braccio sx contratto'],
+            thighR: [20, 150, 'Coscia dx'],
+            thighL: [20, 150, 'Coscia sx'],
+            calf:   [10, 100, 'Polpaccio'],
+            bf:     [2, 70,   'Massa grassa %'],
+            ffm:    [10, 200, 'Massa magra'],
+            smm:    [5, 100,  'Massa muscolare'],
+            tbw:    [10, 100, 'Acqua corporea']
+        };
+        const CHECK_INPUT_IDS = {
+            neck: 'an-neck', chest: 'an-chest', waist: 'an-waist', hips: 'an-hips',
+            armR: 'an-arm-r', armL: 'an-arm-l', armFR: 'an-arm-fr', armFL: 'an-arm-fl',
+            thighR: 'an-thigh-r', thighL: 'an-thigh-l', calf: 'an-calf',
+            bf: 'an-bf', ffm: 'an-ffm', smm: 'an-smm', tbw: 'an-tbw'
+        };
+        const BIA_KEYS = ['bf', 'ffm', 'smm', 'tbw'];
+        const CIRC_UI = [
+            ['neck', 'Collo', 'es. 38', 'Sotto il pomo d’Adamo'],
+            ['chest', 'Torace / Petto', 'es. 99', 'A livello dei capezzoli'],
+            ['waist', 'Vita', 'es. 81', 'Punto più stretto / ombelico'],
+            ['hips', 'Fianchi', 'es. 97', 'Punto più largo'],
+            ['armR', 'Braccio dx', 'es. 31,5', 'Rilassato'],
+            ['armL', 'Braccio sx', 'es. 31,0', 'Rilassato'],
+            ['armFR', 'Braccio dx', 'opzionale', 'Contratto'],
+            ['armFL', 'Braccio sx', 'opzionale', 'Contratto'],
+            ['thighR', 'Coscia dx', 'es. 56,5', 'A metà o sotto il gluteo'],
+            ['thighL', 'Coscia sx', 'es. 56,0', 'A metà o sotto il gluteo'],
+            ['calf', 'Polpaccio', 'es. 37', 'Punto più largo']
+        ];
+        const BIA_UI = [
+            ['bf', 'Massa grassa (% BF)', '%'],
+            ['ffm', 'Massa magra (FFM)', 'kg'],
+            ['smm', 'Massa musc. scheletrica (SMM)', 'kg'],
+            ['tbw', 'Acqua corporea totale (TBW)', 'L']
+        ];
+
+        function defaultProfile() {
+            return { birthDate: '', sex: '', heightCm: null, weightKg: null, pal: 'moderate', goal: 'recomp', checks: [] };
+        }
+
+        function getProfile() {
+            if (!profile) profile = defaultProfile();
+            return profile;
+        }
+
+        function numOrNull(v, min, max) {
+            if (v === null || v === undefined || v === '') return null;
+            const n = Number(v);
+            return (Number.isFinite(n) && n >= min && n <= max) ? n : null;
+        }
+
+        function sanitizeCheck(c) {
+            if (!c || typeof c.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(c.date)) return null;
+            const out = { date: c.date, weightKg: numOrNull(c.weightKg, 20, 300) };
+            for (const k in CHECK_FIELDS) out[k] = numOrNull(c[k], CHECK_FIELDS[k][0], CHECK_FIELDS[k][1]);
+            return out;
+        }
+
+        function sanitizeProfile(p) {
+            const d = defaultProfile();
+            if (!p || typeof p !== 'object') return d;
+            d.birthDate = (typeof p.birthDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.birthDate)) ? p.birthDate : '';
+            d.sex = (p.sex === 'M' || p.sex === 'F') ? p.sex : '';
+            d.heightCm = numOrNull(p.heightCm, 100, 250);
+            d.weightKg = numOrNull(p.weightKg, 20, 300);
+            d.pal = PAL_LEVELS[p.pal] ? p.pal : 'moderate';
+            d.goal = GOALS[p.goal] ? p.goal : 'recomp';
+            d.checks = Array.isArray(p.checks)
+                ? p.checks.map(sanitizeCheck).filter(Boolean).sort((a, b) => b.date.localeCompare(a.date))
+                : [];
+            return d;
+        }
+
+        function calcAge(iso, ref = new Date()) {
+            if (typeof iso !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+            const [y, m, d] = iso.split('-').map(Number);
+            let age = ref.getFullYear() - y;
+            if (ref.getMonth() + 1 < m || (ref.getMonth() + 1 === m && ref.getDate() < d)) age--;
+            return (age >= 0 && age <= 120) ? age : null;
+        }
+
+        // Tutti i calcoli: b = profilo base, c = misure correnti (anche valori BIA inseriti a mano)
+        function computeMetrics(b, c) {
+            const ok = x => Number.isFinite(x) && x > 0;
+            const r = { src: {} };
+            const w = b.weightKg, h = b.heightCm;
+            const sexOk = b.sex === 'M' || b.sex === 'F';
+            r.age = calcAge(b.birthDate);
+
+            // BMR (Mifflin-St Jeor), TDEE e calorie obiettivo
+            if (ok(w) && ok(h) && r.age != null && sexOk) {
+                r.bmr = 10 * w + 6.25 * h - 5 * r.age + (b.sex === 'M' ? 5 : -161);
+                r.tdee = r.bmr * (PAL_LEVELS[b.pal] || PAL_LEVELS.moderate).factor;
+                r.target = r.tdee * (1 + (GOALS[b.goal] || GOALS.recomp).delta);
+            }
+
+            // Indici derivati
+            if (ok(w) && ok(h)) r.bmi = w / Math.pow(h / 100, 2);
+            if (ok(c.waist) && ok(c.hips)) r.whr = c.waist / c.hips;
+            if (ok(c.waist) && ok(h)) r.whtr = c.waist / h;
+
+            // Massa grassa: valore inserito (BIA / plicometro) oppure stima US Navy
+            if (ok(c.bf)) {
+                r.bf = c.bf; r.src.bf = 'inserito';
+            } else if (ok(h) && ok(c.neck) && ok(c.waist) && sexOk) {
+                let bf = null;
+                if (b.sex === 'M' && c.waist > c.neck) {
+                    bf = 495 / (1.0324 - 0.19077 * Math.log10(c.waist - c.neck) + 0.15456 * Math.log10(h)) - 450;
+                } else if (b.sex === 'F' && ok(c.hips) && c.waist + c.hips > c.neck) {
+                    bf = 495 / (1.29579 - 0.35004 * Math.log10(c.waist + c.hips - c.neck) + 0.22100 * Math.log10(h)) - 450;
+                }
+                if (bf !== null && Number.isFinite(bf) && bf > 2 && bf < 60) { r.bf = bf; r.src.bf = 'stima US Navy'; }
+            }
+
+            // Massa magra, muscolare, acqua
+            if (ok(c.ffm)) { r.ffm = c.ffm; r.src.ffm = 'inserito'; }
+            else if (r.bf != null && ok(w)) { r.ffm = w * (1 - r.bf / 100); r.src.ffm = 'calcolato'; }
+
+            if (ok(c.smm)) { r.smm = c.smm; r.src.smm = 'inserito'; }
+
+            if (ok(c.tbw)) { r.tbw = c.tbw; r.src.tbw = 'inserito'; }
+            else if (r.ffm != null) { r.tbw = r.ffm * 0.73; r.src.tbw = 'stima (73% della massa magra)'; }
+
+            if (r.ffm != null) r.bmrKatch = 370 + 21.6 * r.ffm; // Katch-McArdle, solo informativo
+            return r;
+        }
+
+        function bmiLabel(v) { return v < 18.5 ? 'Sottopeso' : v < 25 ? 'Normopeso' : v < 30 ? 'Sovrappeso' : 'Obesità'; }
+        function whtrLabel(v) { return v < 0.5 ? 'Nella norma' : v < 0.6 ? 'Rischio aumentato' : 'Rischio elevato'; }
+        function whrLabel(v, sex) {
+            if (sex !== 'M' && sex !== 'F') return 'Seleziona il sesso per la valutazione';
+            return v < (sex === 'M' ? 0.90 : 0.85) ? 'Nella norma' : 'Rischio aumentato';
+        }
+
+        function fmtNum(n, d = 1) {
+            return Number(n).toLocaleString('it-IT', { minimumFractionDigits: d, maximumFractionDigits: d });
+        }
+        function numToInput(n) { return (n === null || n === undefined) ? '' : String(n).replace('.', ','); }
+        function todayISO() { return weekKey(new Date()); }
+        function fmtDateIT(iso) {
+            const [y, m, d] = iso.split('-').map(Number);
+            return `${d} ${MONTH_SHORT[m - 1]} ${y}`;
+        }
+
+        // Legge un campo numerico: null = vuoto, NaN = testo non valido (accetta la virgola)
+        function readNum(id) {
+            const raw = document.getElementById(id).value.trim().replace(',', '.');
+            if (!raw) return null;
+            const n = Number(raw);
+            return Number.isFinite(n) ? n : NaN;
+        }
+
+        function readProfileForm() {
+            return {
+                birthDate: document.getElementById('an-birth').value,
+                sex: document.getElementById('an-sex').value,
+                heightCm: readNum('an-height'),
+                weightKg: readNum('an-weight'),
+                pal: document.getElementById('an-pal').value,
+                goal: document.getElementById('an-goal').value
+            };
+        }
+
+        function readCheckForm() {
+            const c = { date: document.getElementById('an-check-date').value };
+            for (const k in CHECK_INPUT_IDS) c[k] = readNum(CHECK_INPUT_IDS[k]);
+            return c;
+        }
+
+        function fillCheckForm(c, withBia, date) {
+            for (const k in CHECK_INPUT_IDS) {
+                const el = document.getElementById(CHECK_INPUT_IDS[k]);
+                const useIt = c && c[k] != null && (withBia || !BIA_KEYS.includes(k));
+                el.value = useIt ? numToInput(c[k]) : '';
+            }
+            document.getElementById('an-check-date').value = date;
+        }
+
+        // Costruisce una sola volta i campi ripetitivi e i menu a tendina
+        function buildAnthroFields() {
+            const circ = document.getElementById('an-circ-grid');
+            if (circ.children.length) return;
+            const inputCls = 'w-full px-3 py-2.5 text-base bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-500';
+            circ.innerHTML = CIRC_UI.map(([key, label, ph, hint]) => `
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1" for="${CHECK_INPUT_IDS[key]}">${label} <span class="text-slate-400 font-medium">(cm)</span></label>
+                    <input type="text" inputmode="decimal" id="${CHECK_INPUT_IDS[key]}" placeholder="${ph}" class="${inputCls.replace('bg-white', 'bg-slate-50')}">
+                    <p class="text-[10px] text-slate-400 mt-0.5 leading-tight">${hint}</p>
+                </div>`).join('');
+            document.getElementById('an-bia-grid').innerHTML = BIA_UI.map(([key, label, unit]) => `
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1" for="${CHECK_INPUT_IDS[key]}">${label} <span class="text-slate-400 font-medium">(${unit})</span></label>
+                    <input type="text" inputmode="decimal" id="${CHECK_INPUT_IDS[key]}" placeholder="auto" class="${inputCls}">
+                </div>`).join('');
+            document.getElementById('an-pal').innerHTML = Object.entries(PAL_LEVELS)
+                .map(([k, v]) => `<option value="${k}">${v.label} (${v.hint})</option>`).join('');
+            document.getElementById('an-goal').innerHTML = Object.entries(GOALS)
+                .map(([k, v]) => `<option value="${k}">${v.label}</option>`).join('');
+        }
+
+        function setText(id, text) { document.getElementById(id).textContent = text; }
+
+        // Aggiorna in tempo reale età, BMR/TDEE e valori derivati mentre si scrive
+        function refreshAnthro() {
+            const b = readProfileForm();
+            const c = readCheckForm();
+            const m = computeMetrics(b, c);
+
+            setText('an-age-label', m.age != null ? `${m.age} anni` : '—');
+            document.getElementById('an-minor-note').classList.toggle('hidden', !(m.age != null && m.age < 18));
+
+            const hasMeta = m.bmr != null;
+            document.getElementById('an-metabolic').classList.toggle('hidden', !hasMeta);
+            document.getElementById('an-metabolic-empty').classList.toggle('hidden', hasMeta);
+            if (hasMeta) {
+                const goal = GOALS[b.goal] || GOALS.recomp;
+                setText('an-bmr', `${Math.round(m.bmr).toLocaleString('it-IT')} kcal`);
+                setText('an-tdee', `${Math.round(m.tdee).toLocaleString('it-IT')} kcal`);
+                setText('an-target-label', `Obiettivo: ${goal.label}`);
+                setText('an-target', `${Math.round(m.target).toLocaleString('it-IT')} kcal`);
+                setText('an-katch', m.bmrKatch != null
+                    ? `Con la massa magra stimata (Katch-McArdle) il BMR sarebbe circa ${Math.round(m.bmrKatch).toLocaleString('it-IT')} kcal. Obiettivo: ${goal.note}.`
+                    : `Obiettivo: ${goal.note} rispetto al TDEE.`);
+            }
+
+            // Segnaposto dei campi BIA = valore stimato automaticamente
+            const auto = { bf: m.bf, ffm: m.ffm, tbw: m.tbw };
+            const decimals = { bf: 1, ffm: 1, tbw: 1 };
+            ['bf', 'ffm', 'tbw'].forEach(k => {
+                const el = document.getElementById(CHECK_INPUT_IDS[k]);
+                el.placeholder = (c[k] == null && auto[k] != null && m.src[k] !== 'inserito') ? `auto: ${fmtNum(auto[k], decimals[k])}` : 'auto';
+            });
+            document.getElementById(CHECK_INPUT_IDS.smm).placeholder = 'es. 36,2';
+
+            // Schede dei valori derivati
+            const tiles = [];
+            const tile = (label, value, note) => tiles.push(`
+                <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
+                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">${label}</p>
+                    <p class="text-base font-extrabold text-slate-900 mt-0.5">${value}</p>
+                    <p class="text-[10px] text-slate-500 leading-tight mt-0.5">${note}</p>
+                </div>`);
+            tile('BMI', m.bmi != null ? `${fmtNum(m.bmi, 1)} kg/m²` : '—', m.bmi != null ? bmiLabel(m.bmi) : 'Servono altezza e peso');
+            tile('Vita / Fianchi', m.whr != null ? fmtNum(m.whr, 2) : '—', m.whr != null ? whrLabel(m.whr, b.sex) : 'Servono vita e fianchi');
+            tile('Vita / Altezza', m.whtr != null ? fmtNum(m.whtr, 2) : '—', m.whtr != null ? whtrLabel(m.whtr) : 'Servono vita e altezza');
+            tile('Massa grassa', m.bf != null ? `${fmtNum(m.bf, 1)} %` : '—', m.bf != null ? m.src.bf : 'Servono collo e vita (e fianchi se donna) oppure un valore BIA');
+            tile('Massa magra (FFM)', m.ffm != null ? `${fmtNum(m.ffm, 1)} kg` : '—', m.ffm != null ? m.src.ffm : 'Dipende dalla massa grassa');
+            tile('Massa muscolare (SMM)', m.smm != null ? `${fmtNum(m.smm, 1)} kg` : '—', m.smm != null ? m.src.smm : 'Solo da bilancia BIA');
+            tile('Acqua corporea (TBW)', m.tbw != null ? `${fmtNum(m.tbw, 1)} L` : '—', m.tbw != null ? m.src.tbw : 'Dipende dalla massa magra');
+            document.getElementById('an-derived').innerHTML = tiles.join('');
+        }
+
+        function switchAnthroTab(tab) {
+            const on = 'py-2 text-xs font-bold rounded-xl bg-white text-emerald-700 shadow-xs transition';
+            const off = 'py-2 text-xs font-bold rounded-xl text-slate-500 transition';
+            ['profile', 'measures', 'comp'].forEach(t => {
+                document.getElementById('tab-an-' + t).className = t === tab ? on : off;
+                document.getElementById('panel-an-' + t).classList.toggle('hidden', t !== tab);
+            });
+            document.getElementById('anthro-form').scrollTop = 0;
+        }
+
+        function openAnthroModal() {
+            buildAnthroFields();
+            const p = getProfile();
+            document.getElementById('an-birth').value = p.birthDate;
+            document.getElementById('an-sex').value = p.sex;
+            document.getElementById('an-height').value = numToInput(p.heightCm);
+            document.getElementById('an-weight').value = numToInput(p.weightKg);
+            document.getElementById('an-pal').value = p.pal;
+            document.getElementById('an-goal').value = p.goal;
+            // Le circonferenze ripartono dall'ultima misurazione (si modifica solo ciò che è cambiato)
+            fillCheckForm(p.checks[0] || null, false, todayISO());
+            renderAnthroHistory();
+            switchAnthroTab('profile');
+            const modal = document.getElementById('anthro-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            refreshAnthro();
+        }
+
+        function closeAnthroModal() {
+            const modal = document.getElementById('anthro-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function renderAnthroHistory() {
+            const box = document.getElementById('an-history');
+            const checks = getProfile().checks;
+            box.innerHTML = '';
+            if (!checks.length) {
+                box.innerHTML = '<p class="text-xs text-slate-400">Nessuna misurazione salvata.</p>';
+                return;
+            }
+            checks.forEach(c => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center gap-1.5';
+                const load = document.createElement('button');
+                load.type = 'button';
+                load.className = 'flex-1 min-w-0 text-left bg-slate-50 hover:bg-slate-100 border border-slate-200/80 rounded-xl px-3 py-2 transition';
+                const parts = [fmtDateIT(c.date)];
+                if (c.waist != null) parts.push(`Vita ${fmtNum(c.waist, 1)} cm`);
+                if (c.weightKg != null) parts.push(`${fmtNum(c.weightKg, 1)} kg`);
+                load.innerHTML = `<span class="block text-xs font-bold text-slate-800 truncate">${parts[0]}</span><span class="block text-[11px] text-slate-500 truncate">${parts.slice(1).join(' · ') || 'Tocca per modificare'}</span>`;
+                load.onclick = () => {
+                    fillCheckForm(c, true, c.date);
+                    refreshAnthro();
+                    showToast('Misurazione caricata: modifica e premi Salva');
+                };
+                const del = document.createElement('button');
+                del.type = 'button';
+                del.setAttribute('aria-label', 'Elimina misurazione');
+                del.className = 'shrink-0 w-9 h-9 flex items-center justify-center rounded-xl text-rose-500 hover:bg-rose-50 transition';
+                del.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>';
+                del.onclick = () => deleteCheck(c.date);
+                row.appendChild(load);
+                row.appendChild(del);
+                box.appendChild(row);
+            });
+        }
+
+        function deleteCheck(date) {
+            if (!confirm(`Eliminare la misurazione del ${fmtDateIT(date)}?`)) return;
+            const p = getProfile();
+            p.checks = p.checks.filter(c => c.date !== date);
+            saveState();
+            renderAnthroHistory();
+            showToast('Misurazione eliminata');
+        }
+
+        // Controlla i valori inseriti; restituisce il messaggio del primo errore (o null)
+        function validateAnthro(b, c) {
+            if (b.birthDate && calcAge(b.birthDate) == null) return 'Data di nascita non valida';
+            const bad = (v, min, max) => Number.isNaN(v) || (v !== null && (v < min || v > max));
+            if (bad(b.heightCm, 100, 250)) return 'Altezza non valida (100–250 cm)';
+            if (bad(b.weightKg, 20, 300)) return 'Peso non valido (20–300 kg)';
+            for (const k in CHECK_FIELDS) {
+                const [min, max, label] = CHECK_FIELDS[k];
+                if (bad(c[k], min, max)) return `${label}: valore non valido (${min}–${max})`;
+            }
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(c.date || '')) return 'Data della misurazione non valida';
+            return null;
+        }
+
+        function saveAnthro() {
+            const b = readProfileForm();
+            const c = readCheckForm();
+            const err = validateAnthro(b, c);
+            if (err) { showToast('⚠️ ' + err); return; }
+
+            const p = getProfile();
+            p.birthDate = b.birthDate;
+            p.sex = b.sex;
+            p.heightCm = b.heightCm;
+            p.weightKg = b.weightKg;
+            p.pal = PAL_LEVELS[b.pal] ? b.pal : 'moderate';
+            p.goal = GOALS[b.goal] ? b.goal : 'recomp';
+
+            const hasCheck = Object.keys(CHECK_FIELDS).some(k => c[k] != null);
+            if (hasCheck) {
+                const entry = { date: c.date, weightKg: b.weightKg };
+                for (const k in CHECK_FIELDS) entry[k] = c[k];
+                p.checks = p.checks.filter(x => x.date !== c.date);
+                p.checks.push(sanitizeCheck(entry));
+                p.checks.sort((x, y) => y.date.localeCompare(x.date));
+            }
+            saveState();
+            renderAnthroHistory();
+            showToast(hasCheck ? 'Profilo e misurazione salvati ✅' : 'Profilo salvato ✅');
         }
 
         // Toast notifiche
