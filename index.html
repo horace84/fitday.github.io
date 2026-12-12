@@ -77,27 +77,31 @@
         <header class="bg-white/90 backdrop-blur-md sticky top-0 z-20 border-b border-slate-200/70 px-5 pt-5 pb-4 rounded-b-3xl shadow-sm">
             <!-- Riga Superiore: Saluto + Azioni Rapide -->
             <div class="flex items-center justify-between gap-2 mb-4">
-                <div class="min-w-0">
-                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-400 truncate" id="current-date-label">Settimana Corrente</p>
-                    <h1 id="greeting" onclick="openNameModal()" title="Tocca per cambiare nome" class="text-xl font-extrabold text-slate-900 tracking-tight cursor-pointer truncate">Ciao 👋</h1>
+                <!-- Sinistra: saluto + gestione dati -->
+                <div class="min-w-0 flex items-center gap-2">
+                    <h1 id="greeting" onclick="openNameModal()" title="Tocca per cambiare nome" class="min-w-0 text-xl font-extrabold text-slate-900 tracking-tight cursor-pointer truncate">Ciao 👋</h1>
+                    <button onclick="openBackupModal()" title="Backup e dati" aria-label="Backup e dati" class="shrink-0 flex items-center justify-center bg-white hover:bg-slate-50 active:scale-95 text-slate-700 border border-slate-200 p-2 rounded-xl shadow-sm transition-all">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 0v3.75m-16.5-3.75v3.75m16.5 0v3.75C20.25 16.153 16.556 18 12 18s-8.25-1.847-8.25-4.125v-3.75m16.5 0c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125"/>
+                        </svg>
+                    </button>
                 </div>
-                <div class="flex items-center gap-2 shrink-0">
+                <!-- Destra: azioni + data sotto -->
+                <div class="shrink-0 flex flex-col items-end gap-1.5">
+                  <div class="flex items-center gap-2">
                     <button onclick="openPlansModal()" class="flex items-center gap-1.5 bg-indigo-50 hover:bg-indigo-100 active:scale-95 text-indigo-700 border border-indigo-200/80 text-xs font-bold px-3 py-2.5 rounded-2xl transition-all">
                         <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/>
                         </svg>
                         <span>Importa / Piani</span>
                     </button>
-                    <button onclick="openBackupModal()" title="Backup e dati" aria-label="Backup e dati" class="flex items-center justify-center bg-white hover:bg-slate-50 active:scale-95 text-slate-700 border border-slate-200 p-2.5 rounded-2xl shadow-sm transition-all">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 0v3.75m-16.5-3.75v3.75m16.5 0v3.75C20.25 16.153 16.556 18 12 18s-8.25-1.847-8.25-4.125v-3.75m16.5 0c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125"/>
-                        </svg>
-                    </button>
                     <button onclick="openAddModal()" title="Aggiungi singolo elemento" class="flex items-center justify-center bg-slate-900 hover:bg-slate-800 active:scale-95 text-white text-xs font-bold p-2.5 rounded-2xl shadow-sm transition-all">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
                         </svg>
                     </button>
+                  </div>
+                  <p class="max-w-full text-[11px] font-semibold uppercase tracking-wider text-slate-400 truncate" id="current-date-label">Settimana Corrente</p>
                 </div>
             </div>
 
