@@ -1,0 +1,2550 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Web app a schermata Home (iOS / Android) -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="FitDay">
+    <meta name="theme-color" content="#F8FAFC">
+    <title>FitDay — Calendario Fitness & Nutrizione</title>
+    <!-- Caricamento Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Inter da Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        slate: {
+                            850: '#152033',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Nasconde la scrollbar orizzontale mantenendo lo scorrimento fluido */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Animazione fluida per modali */
+        @keyframes modalFadeIn {
+            from { opacity: 0; transform: translateY(16px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .modal-animate {
+            animation: modalFadeIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Transizione barra di progresso */
+        .progress-bar-fill {
+            transition: width 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        /* Animazione linea laser per simulazione scansione OCR */
+        @keyframes scanLaser {
+            0% { top: 0%; opacity: 0.2; }
+            50% { top: 92%; opacity: 1; }
+            100% { top: 0%; opacity: 0.2; }
+        }
+        .scan-line {
+            animation: scanLaser 1.6s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased selection:bg-indigo-100 selection:text-indigo-700 min-h-screen flex justify-center">
+
+    <!-- Contenitore Principale stile Mobile-First / App Centrata -->
+    <div class="w-full max-w-lg bg-[#F8FAFC] min-h-screen shadow-2xl shadow-slate-200/80 flex flex-col relative pb-24">
+        
+        <!-- HEADER & CALENDARIO SETTIMANALE -->
+        <header class="bg-white/90 backdrop-blur-md sticky top-0 z-20 border-b border-slate-200/70 px-5 pt-5 pb-4 rounded-b-3xl shadow-sm">
+            <!-- Riga Superiore: Saluto + Azioni Rapide -->
+            <div class="flex items-center justify-between gap-2 mb-4">
+                <div class="min-w-0">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-400 truncate" id="current-date-label">Settimana Corrente</p>
+                    <h1 class="text-xl font-extrabold text-slate-900 tracking-tight">Ciao, Marco 👋</h1>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button onclick="openPlansModal()" class="flex items-center gap-1.5 bg-indigo-50 hover:bg-indigo-100 active:scale-95 text-indigo-700 border border-indigo-200/80 text-xs font-bold px-3 py-2.5 rounded-2xl transition-all">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/>
+                        </svg>
+                        <span>Importa / Piani</span>
+                    </button>
+                    <button onclick="openBackupModal()" title="Backup e dati" aria-label="Backup e dati" class="flex items-center justify-center bg-white hover:bg-slate-50 active:scale-95 text-slate-700 border border-slate-200 p-2.5 rounded-2xl shadow-sm transition-all">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 0v3.75m-16.5-3.75v3.75m16.5 0v3.75C20.25 16.153 16.556 18 12 18s-8.25-1.847-8.25-4.125v-3.75m16.5 0c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125"/>
+                        </svg>
+                    </button>
+                    <button onclick="openAddModal()" title="Aggiungi singolo elemento" class="flex items-center justify-center bg-slate-900 hover:bg-slate-800 active:scale-95 text-white text-xs font-bold p-2.5 rounded-2xl shadow-sm transition-all">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Badge Piano Attivo -->
+            <div class="flex items-center justify-between bg-gradient-to-r from-indigo-50/80 to-emerald-50/80 border border-slate-200/60 rounded-xl px-3 py-1.5 mb-3">
+                <div class="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 truncate">
+                    <span class="text-indigo-600">✦</span>
+                    <span>Piano attivo:</span>
+                    <strong class="text-slate-900 truncate" id="active-plan-name">Ipertrofia & Massa Pulita</strong>
+                </div>
+                <button onclick="openPlansModal()" class="text-[11px] font-bold text-indigo-600 hover:underline shrink-0 ml-2">Cambia</button>
+            </div>
+
+            <!-- Barra Avanzamento Giornaliero -->
+            <div class="bg-slate-50 border border-slate-200/70 rounded-2xl p-3.5 mb-4">
+                <div class="flex items-center justify-between text-xs font-semibold mb-2">
+                    <span class="text-slate-600 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-indigo-500 inline-block"></span>
+                        Obiettivo di oggi
+                    </span>
+                    <span class="text-slate-900 font-bold" id="progress-text">0% completato</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-200/80 rounded-full overflow-hidden">
+                    <div id="progress-bar" class="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 rounded-full progress-bar-fill" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- Barra Settimane + tasto "+" per scegliere un'altra settimana / anno -->
+            <div class="flex items-center gap-2 mb-2.5">
+                <div id="weeks-bar" class="relative flex items-center gap-1.5 overflow-x-auto no-scrollbar flex-1 min-w-0 py-0.5">
+                    <!-- Generata dinamicamente via JS -->
+                </div>
+                <button type="button" onclick="openWeekPicker()" title="Scegli un'altra settimana o cambia anno" aria-label="Scegli un'altra settimana o cambia anno" class="shrink-0 flex items-center justify-center w-9 h-9 rounded-xl bg-indigo-50 hover:bg-indigo-100 active:scale-95 text-indigo-700 border-2 border-dashed border-indigo-300 transition-all">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Selettore Giorni della Settimana -->
+            <div class="grid grid-cols-7 gap-1.5 text-center" id="week-selector">
+                <!-- Generato dinamicamente via JS -->
+            </div>
+        </header>
+
+        <!-- CORPO PRINCIPALE: ALLENAMENTO + ALIMENTAZIONE -->
+        <main class="px-5 pt-5 space-y-6 flex-1" id="main-content">
+            
+            <!-- SEZIONE 1: ALLENAMENTO DEL GIORNO -->
+            <section class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/60">
+                <div class="flex items-start justify-between mb-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                            <!-- Icona Manubrio -->
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-md">Allenamento</span>
+                            <h2 class="text-lg font-bold text-slate-900 mt-0.5 leading-tight" id="workout-title">Upper Body — Forza</h2>
+                        </div>
+                    </div>
+                    <span class="text-xs font-semibold text-slate-400 bg-slate-100 px-2.5 py-1 rounded-xl" id="workout-duration">55 min</span>
+                </div>
+
+                <!-- Lista Esercizi -->
+                <div class="space-y-2.5" id="exercises-list">
+                    <!-- Generata via JS -->
+                </div>
+            </section>
+
+            <!-- SEZIONE 2: ALIMENTAZIONE DEL GIORNO -->
+            <section class="bg-white rounded-3xl p-5 shadow-sm border border-slate-200/60">
+                <div class="flex items-start justify-between mb-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                            <!-- Icona Nutrizione / Mela -->
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md">Alimentazione</span>
+                            <h2 class="text-lg font-bold text-slate-900 mt-0.5 leading-tight">Piano Giornaliero</h2>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-xl block" id="total-kcal">2.150 kcal</span>
+                    </div>
+                </div>
+
+                <!-- Lista Pasti -->
+                <div class="space-y-2.5" id="meals-list">
+                    <!-- Generata via JS -->
+                </div>
+            </section>
+
+        </main>
+
+        <!-- TOAST NOTIFICA LEGGERA -->
+        <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-all duration-300 z-50 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="toast-message">Azione completata</span>
+        </div>
+
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODALE 1: GUIDA ESERCIZIO & TIMER DI RECUPERO                         -->
+    <!-- ===================================================================== -->
+    <div id="exercise-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden items-end sm:items-center justify-center p-0 sm:p-4" onclick="closeModalOnBackdrop(event, 'exercise-modal')">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl modal-animate max-h-[90vh] overflow-y-auto">
+            <!-- Header Modale -->
+            <div class="flex items-start justify-between gap-4 mb-4">
+                <div>
+                    <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-lg">Guida Esecuzione</span>
+                    <h3 class="text-xl font-extrabold text-slate-900 mt-1.5" id="modal-ex-name">Panca Piana</h3>
+                    <p class="text-sm font-medium text-slate-500" id="modal-ex-meta">4 serie × 8 rip • 65 kg</p>
+                </div>
+                <button onclick="closeExerciseModal()" class="p-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Illustrazione SVG Animata / Diagramma Movimento -->
+            <div class="bg-indigo-50/70 border border-indigo-100 rounded-2xl p-4 mb-5 flex flex-col items-center justify-center" id="modal-ex-illustration">
+                <!-- SVG dinamico inserito via JS -->
+            </div>
+
+            <!-- Timer di Recupero Integrato -->
+            <div class="bg-slate-900 text-white rounded-2xl p-4 mb-5 flex items-center justify-between">
+                <div>
+                    <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Timer Recupero</p>
+                    <p class="text-2xl font-extrabold font-mono tracking-tight" id="timer-display">01:30</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="setTimerSeconds(60)" class="text-xs font-semibold bg-slate-800 hover:bg-slate-700 px-2.5 py-2 rounded-xl transition">60s</button>
+                    <button onclick="setTimerSeconds(90)" class="text-xs font-semibold bg-slate-800 hover:bg-slate-700 px-2.5 py-2 rounded-xl transition">90s</button>
+                    <button onclick="toggleTimer()" id="timer-toggle-btn" class="bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-bold px-4 py-2 rounded-xl transition shadow-sm">
+                        Avvia
+                    </button>
+                </div>
+            </div>
+
+            <!-- Punti Chiave Tecnica -->
+            <div class="mb-4">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">Come eseguirlo correttamente</h4>
+                <ul class="space-y-2 text-sm text-slate-700" id="modal-ex-steps">
+                    <!-- Inseriti via JS -->
+                </ul>
+            </div>
+
+            <!-- Errore da Evitare -->
+            <div class="bg-amber-50 border border-amber-200/70 rounded-2xl p-3.5 flex items-start gap-2.5">
+                <span class="text-amber-500 text-base leading-none mt-0.5">⚠️</span>
+                <div>
+                    <p class="text-xs font-bold text-amber-800">Errore comune da evitare</p>
+                    <p class="text-xs text-amber-700 mt-0.5 leading-relaxed" id="modal-ex-mistake">Non rimbalzare con il bilanciere sul petto.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODALE 2: GUIDA PREPARAZIONE PASTO / RICETTA                          -->
+    <!-- ===================================================================== -->
+    <div id="meal-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden items-end sm:items-center justify-center p-0 sm:p-4" onclick="closeModalOnBackdrop(event, 'meal-modal')">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl modal-animate max-h-[90vh] overflow-y-auto">
+            <!-- Header Modale -->
+            <div class="flex items-start justify-between gap-4 mb-4">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-bold uppercase tracking-wider text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-lg" id="modal-meal-type">Pranzo</span>
+                        <span class="text-xs font-semibold text-slate-500 flex items-center gap-1" id="modal-meal-time">⏱ 15 min</span>
+                    </div>
+                    <h3 class="text-xl font-extrabold text-slate-900 mt-1.5" id="modal-meal-name">Riso Basmati, Pollo e Zucchine</h3>
+                    <p class="text-xs font-semibold text-slate-500 mt-0.5" id="modal-meal-macros">580 kcal • 45g Pro • 65g Carb • 12g Grassi</p>
+                </div>
+                <button onclick="closeMealModal()" class="p-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Ingredienti con Grammature -->
+            <div class="bg-emerald-50/60 border border-emerald-100 rounded-2xl p-4 mb-5">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-800 mb-2.5">Ingredienti necessari</h4>
+                <div class="grid grid-cols-1 gap-1.5 text-sm text-slate-700" id="modal-meal-ingredients">
+                    <!-- Inseriti via JS -->
+                </div>
+            </div>
+
+            <!-- Passaggi Preparazione -->
+            <div>
+                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">Preparazione step-by-step</h4>
+                <ol class="space-y-2.5 text-sm text-slate-700" id="modal-meal-steps">
+                    <!-- Inseriti via JS -->
+                </ol>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODALE 3: AGGIUNGI RAPIDAMENTE ESERCIZIO O PASTO                      -->
+    <!-- ===================================================================== -->
+    <div id="add-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden items-end sm:items-center justify-center p-0 sm:p-4" onclick="closeModalOnBackdrop(event, 'add-modal')">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl modal-animate">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-extrabold text-slate-900">Aggiungi al giorno</h3>
+                <button onclick="closeAddModal()" class="p-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Switch Tipo: Esercizio vs Pasto -->
+            <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-2xl mb-4">
+                <button type="button" id="tab-add-exercise" onclick="switchAddTab('exercise')" class="py-2 text-xs font-bold rounded-xl bg-white text-indigo-600 shadow-xs transition">
+                    🏋️ Esercizio
+                </button>
+                <button type="button" id="tab-add-meal" onclick="switchAddTab('meal')" class="py-2 text-xs font-bold rounded-xl text-slate-500 hover:text-slate-800 transition">
+                    🥗 Pasto
+                </button>
+            </div>
+
+            <!-- Form Esercizio -->
+            <form id="form-add-exercise" onsubmit="handleAddExercise(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Nome Esercizio</label>
+                    <input type="text" id="new-ex-name" required placeholder="es. Curl con Manubri" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500">
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Serie × Ripetizioni</label>
+                        <input type="text" id="new-ex-sets" required placeholder="es. 3 × 12" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Carico / Recupero</label>
+                        <input type="text" id="new-ex-load" required placeholder="es. 14 kg • 60s" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Consiglio rapido esecuzione</label>
+                    <input type="text" id="new-ex-tip" placeholder="es. Tieni i gomiti fermi lungo i fianchi" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-indigo-500">
+                </div>
+                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm py-3 rounded-2xl shadow-sm transition mt-2">
+                    Aggiungi alla scheda
+                </button>
+            </form>
+
+            <!-- Form Pasto -->
+            <form id="form-add-meal" onsubmit="handleAddMeal(event)" class="space-y-3 hidden">
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Momento</label>
+                        <select id="new-meal-type" class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-500">
+                            <option value="Colazione">Colazione</option>
+                            <option value="Spuntino">Spuntino</option>
+                            <option value="Pranzo">Pranzo</option>
+                            <option value="Cena">Cena</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Calorie stimate</label>
+                        <input type="number" id="new-meal-kcal" required placeholder="es. 350" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Nome Piatto</label>
+                    <input type="text" id="new-meal-name" required placeholder="es. Yogurt Greco con Noci e Miele" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Ingredienti e preparazione veloce</label>
+                    <input type="text" id="new-meal-prep" placeholder="es. 170g yogurt greco, 15g noci, 1 cucchiaino miele" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-500">
+                </div>
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm py-3 rounded-2xl shadow-sm transition mt-2">
+                    Aggiungi al piano alimentare
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODALE 4: IMPORTA / SCEGLI PIANO (PROFESSIONISTI + SCANSIONE OCR/AI)  -->
+    <!-- ===================================================================== -->
+    <div id="plans-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden items-end sm:items-center justify-center p-0 sm:p-4" onclick="closeModalOnBackdrop(event, 'plans-modal')">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl modal-animate max-h-[92vh] overflow-y-auto">
+            <!-- Header Modale -->
+            <div class="flex items-start justify-between gap-3 mb-4">
+                <div>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-lg">Libreria & Importazione</span>
+                    <h3 class="text-xl font-extrabold text-slate-900 mt-1.5">Importa o Scegli Piano</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Scegli una scheda certificata o carica il tuo foglio</p>
+                </div>
+                <button onclick="closePlansModal()" class="p-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Switch Tab: Professionisti vs Scansiona/Carica -->
+            <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1.5 rounded-2xl mb-5">
+                <button type="button" id="tab-plan-pros" onclick="switchPlansTab('pros')" class="py-2.5 px-2 text-xs font-bold rounded-xl bg-white text-indigo-600 shadow-xs transition flex items-center justify-center gap-1.5">
+                    <span>🏅</span>
+                    <span>Piani Professionisti</span>
+                </button>
+                <button type="button" id="tab-plan-scan" onclick="switchPlansTab('scan')" class="py-2.5 px-2 text-xs font-bold rounded-xl text-slate-500 hover:text-slate-800 transition flex items-center justify-center gap-1.5">
+                    <span>📸</span>
+                    <span>Scansiona / Carica</span>
+                </button>
+            </div>
+
+            <!-- TAB 1: LIBRERIA PIANI DEI PROFESSIONISTI -->
+            <div id="panel-plan-pros" class="space-y-3.5">
+                <!-- Generato dinamicamente via JS -->
+            </div>
+
+            <!-- TAB 2: SCANSIONA O CARICA FILE / TESTO (OCR + AI) -->
+            <div id="panel-plan-scan" class="hidden space-y-4">
+                
+                <!-- Area Upload Foto / PDF -->
+                <div class="relative border-2 border-dashed border-indigo-200 hover:border-indigo-400 bg-indigo-50/40 rounded-2xl p-4 text-center transition cursor-pointer overflow-hidden" onclick="document.getElementById('ocr-file-input').click()">
+                    <input type="file" id="ocr-file-input" accept="image/*,.pdf,.txt" class="hidden" onchange="handleFileUpload(event)">
+                    
+                    <!-- Animazione Laser durante scansione -->
+                    <div id="scan-overlay" class="hidden absolute inset-0 bg-slate-900/80 backdrop-blur-xs z-10 flex flex-col items-center justify-center text-white p-4">
+                        <div class="absolute left-0 right-0 h-1 bg-gradient-to-r from-transparent via-emerald-400 to-transparent shadow-[0_0_12px_#34d399] scan-line"></div>
+                        <div class="w-10 h-10 rounded-full border-2 border-emerald-400 border-t-transparent animate-spin mb-2.5"></div>
+                        <p class="text-xs font-bold tracking-wide text-emerald-300">Analisi AI & OCR in corso...</p>
+                        <p class="text-[11px] text-slate-300 mt-0.5">Riconoscimento esercizi, grammature e guide</p>
+                    </div>
+
+                    <div class="w-11 h-11 rounded-2xl bg-white text-indigo-600 shadow-xs mx-auto flex items-center justify-center mb-2">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z"/>
+                        </svg>
+                    </div>
+                    <p class="text-xs font-bold text-slate-800" id="upload-filename-label">Scatta foto al foglio o carica PDF / Immagine</p>
+                    <p class="text-[11px] text-slate-500 mt-0.5">Supporta JPG, PNG, PDF o appunti del tuo coach</p>
+                </div>
+
+                <!-- Oppure Testo / Foglio di esempio -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="text-xs font-bold text-slate-700">Oppure incolla il testo della scheda:</label>
+                        <button type="button" onclick="loadSampleSheetText()" class="text-[11px] font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1 rounded-lg transition">
+                            ✨ Carica foglio di esempio
+                        </button>
+                    </div>
+                    <textarea id="ocr-raw-text" rows="5" placeholder="Incolla qui gli appunti della tua scheda o dieta (es. Panca piana 4x8 70kg, Pranzo: Riso 100g e pollo 150g...)" class="w-full p-3 text-xs bg-slate-50 border border-slate-200 rounded-2xl focus:outline-none focus:border-indigo-500 leading-relaxed font-mono text-slate-700"></textarea>
+                </div>
+
+                <!-- Bottone Analizza -->
+                <button type="button" onclick="runSimulatedOCR()" class="w-full bg-slate-900 hover:bg-slate-800 active:scale-98 text-white font-bold text-xs py-3.5 rounded-2xl shadow-sm transition flex items-center justify-center gap-2">
+                    <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z"/>
+                    </svg>
+                    <span>Analizza e Struttura nel Calendario</span>
+                </button>
+
+                <!-- Risultato Anteprima Estratta -->
+                <div id="ocr-preview-box" class="hidden bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-extrabold text-emerald-900 flex items-center gap-1.5">
+                            <span>✅</span> Riconoscimento completato
+                        </span>
+                        <span class="text-[10px] font-bold bg-emerald-200/70 text-emerald-800 px-2 py-0.5 rounded-md" id="ocr-stats-badge">4 esercizi • 3 pasti</span>
+                    </div>
+                    <div id="ocr-preview-list" class="space-y-1.5 text-xs text-slate-700 max-h-40 overflow-y-auto pr-1">
+                        <!-- Elementi riconosciuti -->
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 pt-1">
+                        <button type="button" onclick="applyOCRToDay()" class="bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 font-bold text-[11px] py-2.5 rounded-xl transition">
+                            Applica al giorno attivo
+                        </button>
+                        <button type="button" onclick="applyOCRToWeek()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] py-2.5 rounded-xl shadow-xs transition">
+                            Applica a tutta la settimana
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODALE 5: SELETTORE SETTIMANA / ANNO                                  -->
+    <!-- ===================================================================== -->
+    <div id="week-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden items-end sm:items-center justify-center p-0 sm:p-4" onclick="closeModalOnBackdrop(event, 'week-modal')">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl modal-animate max-h-[92vh] overflow-y-auto">
+            <div class="flex items-start justify-between gap-3 mb-4">
+                <div>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-lg">Calendario</span>
+                    <h3 class="text-xl font-extrabold text-slate-900 mt-1.5">Scegli la settimana</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Le nuove settimane partono dal tuo piano attivo</p>
+                </div>
+                <button type="button" onclick="closeWeekPicker()" class="p-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Navigazione Anno -->
+            <div class="flex items-center justify-between bg-slate-100 rounded-2xl p-1.5 mb-4">
+                <button type="button" onclick="changePickerYear(-1)" aria-label="Anno precedente" class="w-10 h-10 flex items-center justify-center rounded-xl bg-white hover:bg-slate-50 active:scale-95 text-slate-700 shadow-xs transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/></svg>
+                </button>
+                <span class="text-lg font-extrabold text-slate-900 tracking-tight" id="week-picker-year">2026</span>
+                <button type="button" onclick="changePickerYear(1)" aria-label="Anno successivo" class="w-10 h-10 flex items-center justify-center rounded-xl bg-white hover:bg-slate-50 active:scale-95 text-slate-700 shadow-xs transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5"/></svg>
+                </button>
+            </div>
+
+            <!-- Griglia Settimane dell'anno -->
+            <div id="week-picker-grid" class="relative grid grid-cols-2 gap-2 max-h-[48vh] overflow-y-auto pr-1">
+                <!-- Generata via JS -->
+            </div>
+
+            <div class="flex items-center justify-between mt-4 gap-3">
+                <span class="text-[11px] text-slate-500 flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-indigo-400 inline-block"></span> già nel calendario</span>
+                <button type="button" onclick="goToTodayWeek()" class="bg-slate-900 hover:bg-slate-800 active:scale-95 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-sm transition">
+                    Vai a oggi
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODALE 6: BACKUP E DATI (ESPORTA / IMPORTA / RESET)                   -->
+    <!-- ===================================================================== -->
+    <div id="backup-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden items-end sm:items-center justify-center p-0 sm:p-4" onclick="closeModalOnBackdrop(event, 'backup-modal')">
+        <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl modal-animate max-h-[92vh] overflow-y-auto">
+            <div class="flex items-start justify-between gap-3 mb-4">
+                <div>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-600 bg-slate-100 px-2.5 py-1 rounded-lg">Dati</span>
+                    <h3 class="text-xl font-extrabold text-slate-900 mt-1.5">Backup e ripristino</h3>
+                    <p class="text-xs text-slate-500 mt-0.5" id="backup-status">I dati sono salvati su questo dispositivo</p>
+                </div>
+                <button type="button" onclick="closeBackupModal()" class="p-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Esporta -->
+            <div class="bg-indigo-50/60 border border-indigo-100 rounded-2xl p-4 mb-3">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-indigo-800 mb-1">Esporta</h4>
+                <p class="text-xs text-slate-600 leading-relaxed mb-3">Crea un file di backup. Su iPhone si apre il menu di condivisione: scegli "Salva su File".</p>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="exportBackup()" class="bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs font-bold py-2.5 rounded-xl shadow-xs transition">Salva / Condividi file</button>
+                    <button type="button" onclick="copyBackup()" class="bg-white hover:bg-slate-50 active:scale-95 text-slate-800 border border-slate-200 text-xs font-bold py-2.5 rounded-xl transition">Copia testo</button>
+                </div>
+            </div>
+
+            <!-- Importa -->
+            <div class="bg-emerald-50/60 border border-emerald-100 rounded-2xl p-4 mb-3">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-800 mb-1">Importa</h4>
+                <p class="text-xs text-slate-600 leading-relaxed mb-3">Ripristina un backup. I dati attuali verranno sostituiti.</p>
+                <input type="file" id="backup-file-input" accept=".json,application/json,text/plain" class="hidden" onchange="importBackupFile(event)">
+                <button type="button" onclick="document.getElementById('backup-file-input').click()" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-bold py-2.5 rounded-xl shadow-xs transition mb-2.5">Scegli file di backup</button>
+                <textarea id="backup-paste" rows="3" placeholder="Oppure incolla qui il testo del backup" class="w-full p-3 text-[11px] bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-500 font-mono text-slate-700"></textarea>
+                <button type="button" onclick="importBackupPasted()" class="w-full mt-2 bg-white hover:bg-slate-50 active:scale-95 text-slate-800 border border-slate-200 text-xs font-bold py-2.5 rounded-xl transition">Importa dal testo incollato</button>
+            </div>
+
+            <!-- Reset -->
+            <button type="button" onclick="resetAllData()" class="w-full text-xs font-bold text-rose-600 hover:bg-rose-50 border border-rose-200 py-2.5 rounded-xl transition">Cancella tutti i dati di questo dispositivo</button>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // LIBRERIA PIANI DEI PROFESSIONISTI (DATI COMPLETI)
+        // =========================================================================
+        const professionalPlans = [
+            {
+                id: 'ipertrofia',
+                title: 'Ipertrofia & Massa Pulita',
+                author: 'Coach Luca Ferri (CSCS) & Dott.ssa Elena Conti',
+                goal: 'Aumento massa muscolare • 4 allenamenti/sett • ~2.200 kcal',
+                badge: 'Più scelto',
+                badgeColor: 'bg-indigo-100 text-indigo-700',
+                description: 'Progressione su esercizi multiarticolari con surplus calorico controllato e ricette veloci ad alto contenuto proteico.',
+                days: null // Popolato con il piano default completo
+            },
+            {
+                id: 'dimagrimento',
+                title: 'Dimagrimento & Tono Metabolico',
+                author: 'Coach Sara Bellini & Dott. Marco Riva (Nutrizionista)',
+                goal: 'Definizione e ricomposizione • 4 allenamenti/sett • ~1.650 kcal',
+                badge: 'Definizione',
+                badgeColor: 'bg-emerald-100 text-emerald-700',
+                description: 'Circuiti metabolici misti a pesistica per preservare il tono muscolare con pasti sazianti, freschi e ipocalorici.',
+                days: [
+                    {
+                        id: 'lun', shortName: 'Lun', dayNumber: '08', fullName: 'Lunedì 8 Dicembre',
+                        workoutTitle: 'Full Body Metabolico A', duration: '45 min',
+                        exercises: [
+                            { id: 'd1', name: 'Goblet Squat con Manubrio', sets: '4 × 12 rip', load: '16 kg • 60s rec', completed: false, svgType: 'squat', steps: ['Tieni il manubrio verticale aderente al petto con entrambi i palmi.', 'Scendi controllando tra le ginocchia mantenendo il busto ben eretto.', 'Risali spingendo sui talloni ed espira in chiusura.'], mistake: 'Lasciare che il peso ti porti in avanti curvano la parte alta della schiena.' },
+                            { id: 'd2', name: 'Push-up sulle Braccia (o Panca)', sets: '3 × 12 rip', load: 'Corpo libero • 60s rec', completed: false, svgType: 'bench', steps: ['Mani leggermente più larghe delle spalle, addome e glutei contratti.', 'Scendi fino a sfiorare il pavimento con il petto mantenendo i gomiti a 45°.', 'Spingi con decisione tornando alla posizione iniziale.'], mistake: 'Far cedere il bacino verso il basso prima del petto.' },
+                            { id: 'd3', name: 'Rematore con Manubri', sets: '3 × 12 rip', load: '14 kg • 60s rec', completed: false, svgType: 'pull', steps: ['Inclina il busto a 45° mantenendo la colonna neutra.', 'Porta i manubri verso i fianchi stringendo le scapole al termine del movimento.'], mistake: 'Slanciare il busto verso l’alto per aiutarsi nella tirata.' }
+                        ],
+                        meals: [
+                            { id: 'dm1', type: 'Colazione', name: 'Skyr Bianco, Mirtilli e Fiocchi d’Avena', kcal: 340, macros: '340 kcal • 26g Pro • 42g Carb • 6g Grassi', prepTime: '4 min', completed: false, ingredients: ['170g Skyr naturale 0.2%', '35g fiocchi d’avena', '80g mirtilli freschi', '10g mandorle a lamelle'], steps: ['Versa lo skyr in una ciotola e mescolalo con un cucchiaio d’acqua per renderlo più cremoso.', 'Aggiungi i fiocchi d’avena, i mirtilli e le mandorle.'] },
+                            { id: 'dm2', type: 'Pranzo', name: 'Insalatona di Pollo Grigliato, Quinoa e Avocado', kcal: 510, macros: '510 kcal • 42g Pro • 44g Carb • 16g Grassi', prepTime: '15 min', completed: false, ingredients: ['150g petto di pollo grigliato', '60g quinoa cotta', '40g avocado + lattuga e pomodorini', '1 cucchiaino olio EVO e limone'], steps: ['Griglia il petto di pollo a striscioline con rosmarino e succo di limone.', 'Unisci in una ciotola capiente insalata, pomodorini, quinoa e avocado a cubetti.', 'Condisci con un cucchiaino di olio EVO a crudo.'] },
+                            { id: 'dm3', type: 'Cena', name: 'Filetto di Orata al Cartoccio con Verdure', kcal: 460, macros: '460 kcal • 38g Pro • 32g Carb • 18g Grassi', prepTime: '22 min', completed: false, ingredients: ['180g filetto di orata', '180g patate novelle', '200g zucchine e carote a julienne', '1 cucchiaio olio EVO, timo e aglio'], steps: ['Disponi su un foglio di carta forno le verdure a julienne, le patate a fettine sottili e il filetto di orata.', 'Condisci con olio EVO, timo e un pizzico di sale, poi chiudi il cartoccio.', 'Cuoci in forno a 190°C per 18-20 minuti.'] }
+                        ]
+                    },
+                    {
+                        id: 'mar', shortName: 'Mar', dayNumber: '09', fullName: 'Martedì 9 Dicembre',
+                        workoutTitle: 'Cardio HIIT & Core', duration: '35 min',
+                        exercises: [
+                            { id: 'd4', name: 'Intervalli Camminata Inclinata / Corsa', sets: '8 × (1m veloce / 2m rec)', load: 'Tapis Roulant', completed: false, svgType: 'cardio', steps: ['Riscaldati 5 minuti a passo svelto.', 'Alterna 1 minuto a ritmo sostenuto con 2 minuti di camminata di recupero.'], mistake: 'Partire subito al massimo nei primi due intervalli esaurendo le energie.' },
+                            { id: 'd5', name: 'Dead Bug + Plank', sets: '3 giri × 40s', load: 'Corpo libero • 45s rec', completed: false, svgType: 'core', steps: ['Disteso supino, schiaccia bene la zona lombare a terra.', 'Estendi braccio e gamba opposti lentamente senza inarcare la schiena.'], mistake: 'Staccare la bassa schiena dal pavimento quando distendi la gamba.' }
+                        ],
+                        meals: [
+                            { id: 'dm4', type: 'Colazione', name: 'Omelette Dolce agli Albumi con Frutta', kcal: 320, macros: '320 kcal • 25g Pro • 38g Carb • 7g Grassi', prepTime: '8 min', completed: false, ingredients: ['180ml albume + 1 uovo intero', '30g farina d’avena', '1 kiwi o 1/2 mela a fettine'], steps: ['Sbatti albume, uovo e farina d’avena e cuoci in padella antiaderente a fuoco dolce.', 'Piega a mezzaluna e servi con la frutta fresca.'] },
+                            { id: 'dm5', type: 'Pranzo', name: 'Zuppa di Lenticchie, Farro e Verdure', kcal: 490, macros: '490 kcal • 24g Pro • 72g Carb • 10g Grassi', prepTime: '20 min', completed: false, ingredients: ['120g lenticchie già lessate', '50g farro perlato', 'Sedano, carota, pomodoro e 1 cucchiaio olio EVO'], steps: ['Cuoci il farro in brodo vegetale leggero per 15 minuti.', 'Aggiungi le lenticchie negli ultimi 5 minuti e completa con olio EVO a crudo.'] },
+                            { id: 'dm6', type: 'Cena', name: 'Petto di Tacchino alle Erbe e Finocchi Gratinati', kcal: 430, macros: '430 kcal • 44g Pro • 24g Carb • 16g Grassi', prepTime: '20 min', completed: false, ingredients: ['170g fesa di tacchino', '250g finocchi a spicchi', '15g pangrattato integrale + 1 cucchiaio olio EVO'], steps: ['Sbollenta i finocchi 5 minuti, cospargili con pangrattato e olio e passali al grill 10 minuti.', 'Cuoci il tacchino alla piastra 3 minuti per lato con salvia e rosmarino.'] }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 'fullbody',
+                title: 'Full Body Rapido 3 Giorni',
+                author: 'Coach Davide Moretti (Personal Trainer)',
+                goal: 'Poco tempo a disposizione • 3 allenamenti/sett • ~2.000 kcal',
+                badge: 'Time-Saver',
+                badgeColor: 'bg-amber-100 text-amber-800',
+                description: 'Ideale per chi ha 40 minuti in pausa pranzo: allenamenti completi Lun-Mer-Ven con giorni off dedicati al recupero e pasti pronti in 10 minuti.',
+                days: [
+                    {
+                        id: 'lun', shortName: 'Lun', dayNumber: '08', fullName: 'Lunedì 8 Dicembre',
+                        workoutTitle: 'Full Body Express A (40 min)', duration: '40 min',
+                        exercises: [
+                            { id: 'f1', name: 'Leg Press Orizzontale', sets: '3 × 10 rip', load: '110 kg • 75s rec', completed: false, svgType: 'squat', steps: ['Posiziona i piedi al centro della pedana.', 'Controlla la discesa e spingi in modo esplosivo senza bloccare le ginocchia.'], mistake: 'Alzare i talloni dalla pedana durante la spinta.' },
+                            { id: 'f2', name: 'Chest Press Macchina', sets: '3 × 10 rip', load: '50 kg • 75s rec', completed: false, svgType: 'bench', steps: ['Regola il sedile affinché le maniglie siano all’altezza del centro del petto.', 'Spingi avanti mantenendo le spalle basse e lontano dalle orecchie.'], mistake: 'Protrarre le spalle in avanti a fine spinta.' },
+                            { id: 'f3', name: 'Pulley Basso Presa Stretta', sets: '3 × 12 rip', load: '45 kg • 60s rec', completed: false, svgType: 'pull', steps: ['Schiena dritta, tira la maniglia verso l’ombelico avvicinando i gomiti dietro il busto.'], mistake: 'Oscillare eccessivamente indietro con la zona lombare.' }
+                        ],
+                        meals: [
+                            { id: 'fm1', type: 'Colazione', name: 'Pane Tostato, Ricotta e Marmellata 100%', kcal: 410, macros: '410 kcal • 20g Pro • 56g Carb • 11g Grassi', prepTime: '5 min', completed: false, ingredients: ['80g pane integrale', '100g ricotta vaccina', '30g confettura senza zuccheri'], steps: ['Tosta il pane e spalma ricotta fresca e confettura.'] },
+                            { id: 'fm2', type: 'Pranzo', name: 'Cous Cous Express con Pollo e Ceci', kcal: 610, macros: '610 kcal • 44g Pro • 74g Carb • 14g Grassi', prepTime: '10 min', completed: false, ingredients: ['80g cous cous precotto', '140g straccetti di pollo', '60g ceci + 1 cucchiaio olio EVO'], steps: ['Reitrata il cous cous con acqua bollente per 5 minuti.', 'Unisci il pollo saltato in padella e i ceci.'] },
+                            { id: 'fm3', type: 'Cena', name: 'Uova all’Occhio di Bue, Spinaci e Patate', kcal: 540, macros: '540 kcal • 28g Pro • 52g Carb • 24g Grassi', prepTime: '15 min', completed: false, ingredients: ['3 uova', '200g spinaci', '200g patate al microonde o vapore'], steps: ['Cuoci le patate al vapore, salta gli spinaci e cuoci le uova in padella antiaderente.'] }
+                        ]
+                    }
+                ]
+            }
+        ];
+
+        // =========================================================================
+        // DATI SETTIMANALI (MOCK COMPLETO CON GUIDE TECNICHE E RICETTE)
+        // =========================================================================
+        let weekData = [
+            {
+                id: 'lun',
+                shortName: 'Lun',
+                dayNumber: '08',
+                fullName: 'Lunedì 8 Dicembre',
+                workoutTitle: 'Upper Body — Spinta & Tirata',
+                duration: '55 min',
+                exercises: [
+                    {
+                        id: 'e1',
+                        name: 'Panca Piana con Bilanciere',
+                        sets: '4 × 8 rip',
+                        load: '65 kg • 90s rec',
+                        completed: true,
+                        svgType: 'bench',
+                        steps: [
+                            'Sdraiati sulla panca con gli occhi esattamente sotto il bilanciere.',
+                            'Adduci le scapole (spalle basse e indietro) creando un leggero arco lombare naturale.',
+                            'Scendi controllando il peso fino a sfiorare la linea dei capezzoli, poi spingi con decisione.'
+                        ],
+                        mistake: 'Allargare eccessivamente i gomiti a 90° rispetto al busto: tienili a circa 45° per proteggere le spalle.'
+                    },
+                    {
+                        id: 'e2',
+                        name: 'Lat Machine Avanti',
+                        sets: '3 × 10 rip',
+                        load: '55 kg • 75s rec',
+                        completed: false,
+                        svgType: 'pull',
+                        steps: [
+                            'Afferra la sbarra con una presa leggermente più ampia delle spalle.',
+                            'Inizia il movimento abbassando le spalle (depressione scapolare) prima di piegare i gomiti.',
+                            'Porta la sbarra verso la parte alta del petto inclinantoti leggermente indietro.'
+                        ],
+                        mistake: 'Tirare usando solo le braccia o dondolare eccessivamente con la schiena per slanciare il peso.'
+                    },
+                    {
+                        id: 'e3',
+                        name: 'Alzate Laterali con Manubri',
+                        sets: '3 × 12 rip',
+                        load: '10 kg • 60s rec',
+                        completed: false,
+                        svgType: 'shoulder',
+                        steps: [
+                            'In piedi, ginocchia leggermente sbloccate e busto inclinato di 10° in avanti.',
+                            'Solleva i manubri lateralmente pensando di allontanarli dalle pareti, non solo verso l’alto.',
+                            'Fermati all’altezza delle spalle e scendi lentamente in 2-3 secondi.'
+                        ],
+                        mistake: 'Alzare i trapezi verso le orecchie o superare la linea delle spalle perdendo tensione sul deltoide.'
+                    }
+                ],
+                meals: [
+                    {
+                        id: 'm1',
+                        type: 'Colazione',
+                        name: 'Porridge d’Avena, Frutti di Bosco e Proteine',
+                        kcal: 460,
+                        macros: '460 kcal • 32g Pro • 54g Carb • 11g Grassi',
+                        prepTime: '8 min',
+                        completed: true,
+                        ingredients: [
+                            '60g fiocchi d’avena integrali',
+                            '200ml latte scremato o bevanda alla soia',
+                            '25g proteine in polvere (vaniglia)',
+                            '80g frutti di bosco + 10g mandorle'
+                        ],
+                        steps: [
+                            'Versa l’avena e il latte in un pentolino a fuoco dolce e mescola per 4-5 minuti finché diventa cremoso.',
+                            'Togli dal fuoco, lascia intiepidire 1 minuto e incorpora le proteine mescolando energicamente.',
+                            'Completa in ciotola con i frutti di bosco freschi e le mandorle tritate.'
+                        ]
+                    },
+                    {
+                        id: 'm2',
+                        type: 'Pranzo',
+                        name: 'Riso Basmati, Petto di Pollo e Zucchine',
+                        kcal: 640,
+                        macros: '640 kcal • 48g Pro • 76g Carb • 14g Grassi',
+                        prepTime: '18 min',
+                        completed: false,
+                        ingredients: [
+                            '90g riso basmati (peso a crudo)',
+                            '160g petto di pollo a cubetti',
+                            '200g zucchine fresche',
+                            '1 cucchiaio (10g) olio extravergine d’oliva, curcuma e limone'
+                        ],
+                        steps: [
+                            'Sciacqua il riso basmati e cuocilo per assorbimento in acqua leggermente salata per 10-12 minuti.',
+                            'Taglia le zucchine a mezzelune e saltale in padella antiaderente a fuoco vivo per 5 minuti.',
+                            'Aggiungi i bocconcini di pollo con un pizzico di curcuma, cuoci altri 6-7 minuti e condisci a crudo con olio EVO e succo di limone.'
+                        ]
+                    },
+                    {
+                        id: 'm3',
+                        type: 'Cena',
+                        name: 'Salmone al Forno con Patate Dolci e Asparagi',
+                        kcal: 680,
+                        macros: '680 kcal • 42g Pro • 55g Carb • 30g Grassi',
+                        prepTime: '25 min',
+                        completed: false,
+                        ingredients: [
+                            '180g filetto di salmone fresco',
+                            '220g patate dolci',
+                            '150g asparagi puliti',
+                            'Rosmarino, pepe nero e 1 cucchiaino olio EVO'
+                        ],
+                        steps: [
+                            'Taglia le patate dolci a cubetti piccoli (così cuociono in fretta) e disponile su una teglia con carta forno.',
+                            'Inforna a 200°C ventilato per 10 minuti, poi aggiungi sulla stessa teglia il filetto di salmone e gli asparagi.',
+                            'Prosegui la cottura per altri 12-14 minuti finché il salmone risulta tenero e dorato.'
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 'mar',
+                shortName: 'Mar',
+                dayNumber: '09',
+                fullName: 'Martedì 9 Dicembre',
+                workoutTitle: 'Lower Body & Core',
+                duration: '60 min',
+                exercises: [
+                    {
+                        id: 'e4',
+                        name: 'Squat con Bilanciere',
+                        sets: '4 × 6 rip',
+                        load: '85 kg • 120s rec',
+                        completed: false,
+                        svgType: 'squat',
+                        steps: [
+                            'Posiziona il bilanciere sui trapezi (non sul collo) e apri i piedi leggermente oltre le spalle.',
+                            'Prendi aria nella pancia (bracing) prima di scendere, spingendo contemporaneamente bacino indietro e ginocchia in fuori.',
+                            'Scendi almeno fino al parallelo e risali spingendo forte con tutto il piede a terra.'
+                        ],
+                        mistake: 'Lasciare che le ginocchia collassino verso l’interno durante la fase di spinta.'
+                    },
+                    {
+                        id: 'e5',
+                        name: 'Affondi Camminati con Manubri',
+                        sets: '3 × 10/lato',
+                        load: '16 kg • 75s rec',
+                        completed: false,
+                        svgType: 'squat',
+                        steps: [
+                            'Fai un passo ampio in avanti mantenendo il busto eretto e lo sguardo fisso davanti a te.',
+                            'Scendi controllando il movimento finché il ginocchio posteriore sfiora il pavimento.',
+                            'Spingi con il tallone della gamba anteriore per avanzare al passo successivo.'
+                        ],
+                        mistake: 'Fare passi troppo corti, che sovraccaricano il ginocchio anteriore invece di attivare glutei e femorali.'
+                    },
+                    {
+                        id: 'e6',
+                        name: 'Plank Addominale Isometria',
+                        sets: '3 × 45 sec',
+                        load: 'Corpo libero • 45s rec',
+                        completed: false,
+                        svgType: 'core',
+                        steps: [
+                            'Appoggia gli avambracci a terra con i gomiti esattamente sotto le spalle.',
+                            'Contrai forte glutei e addome portando il bacino in leggera retroversione.',
+                            'Mantieni una linea retta dalla testa ai talloni respirando in modo controllato.'
+                        ],
+                        mistake: 'Inarcare la zona lombare lasciando cadere il bacino verso il pavimento.'
+                    }
+                ],
+                meals: [
+                    {
+                        id: 'm4',
+                        type: 'Colazione',
+                        name: 'Toast Integrale con Uova Strapazzate e Avocado',
+                        kcal: 490,
+                        macros: '490 kcal • 26g Pro • 42g Carb • 23g Grassi',
+                        prepTime: '10 min',
+                        completed: false,
+                        ingredients: [
+                            '2 fette di pane integrale tostato (80g)',
+                            '3 uova intere bio',
+                            '50g avocado maturo',
+                            'Un pizzico di sale, pepe e semi di sesamo'
+                        ],
+                        steps: [
+                            'Sbatti leggermente le uova in una ciotola con un pizzico di sale.',
+                            'Cuocile in padella antiaderente a fuoco molto basso mescolando continuamente con una spatola per 3 minuti.',
+                            'Spalma l’avocado schiacciato sul pane tostato e adagia sopra le uova morbide.'
+                        ]
+                    },
+                    {
+                        id: 'm5',
+                        type: 'Pranzo',
+                        name: 'Pasta Integrale con Tonno, Pomodorini e Olive',
+                        kcal: 620,
+                        macros: '620 kcal • 39g Pro • 82g Carb • 14g Grassi',
+                        prepTime: '15 min',
+                        completed: false,
+                        ingredients: [
+                            '100g penne rigate integrali',
+                            '130g tonno al naturale sgocciolato',
+                            '150g pomodorini datterini',
+                            '15g olive taggiasche + 1 cucchiaio olio EVO'
+                        ],
+                        steps: [
+                            'Cuoci la pasta in abbondante acqua bollente salata.',
+                            'Nel frattempo taglia i pomodorini a metà e saltali 3 minuti in padella con olio e olive.',
+                            'Scola la pasta al dente, uniscila al condimento e aggiungi il tonno sminuzzato a fuoco spento.'
+                        ]
+                    },
+                    {
+                        id: 'm6',
+                        type: 'Cena',
+                        name: 'Hamburger di Tacchino alla Piastra e Insalata Mista',
+                        kcal: 540,
+                        macros: '540 kcal • 46g Pro • 38g Carb • 21g Grassi',
+                        prepTime: '15 min',
+                        completed: false,
+                        ingredients: [
+                            '180g macinato magro di tacchino',
+                            '60g pane tipo rosetta o gallette di mais',
+                            'Insalata mista, carote e finocchi a piacere',
+                            '1 cucchiaio olio EVO e aceto balsamico'
+                        ],
+                        steps: [
+                            'Forma un hamburger compatto con il macinato di tacchino insaporendo con erbe aromatiche.',
+                            'Cuocilo su piastra ben calda 4-5 minuti per lato senza schiacciarlo.',
+                            'Servi accompagnato dall’insalata fresca condita e dal pane.'
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 'mer',
+                shortName: 'Mer',
+                dayNumber: '10',
+                fullName: 'Mercoledì 10 Dicembre',
+                workoutTitle: 'Recupero Attivo & Mobilità',
+                duration: '30 min',
+                exercises: [
+                    {
+                        id: 'e7',
+                        name: 'Camminata Veloce / Tapis Roulant',
+                        sets: '1 × 25 min',
+                        load: 'Pendenza 4% • 6 km/h',
+                        completed: false,
+                        svgType: 'cardio',
+                        steps: [
+                            'Mantieni una postura aperta con le spalle rilassate e le braccia che oscillano naturalmente.',
+                            'Imposta un ritmo che ti permetta di parlare senza avere il fiatone (Zona 2 cardiaca).'
+                        ],
+                        mistake: 'Aggrapparsi alle maniglie del tapis roulant riducendo l’efficacia dell’esercizio.'
+                    },
+                    {
+                        id: 'e8',
+                        name: 'Routine Mobilità Anche & Torace',
+                        sets: '2 giri × 5 min',
+                        load: 'Corpo libero',
+                        completed: false,
+                        svgType: 'core',
+                        steps: [
+                            'Esegui 8 ripetizioni lente di Cat-Cow (inarcamento e flessione della colonna) in quadrupedia.',
+                            'Passa in posizione 90/90 per le anche mantenendo 30 secondi per lato respirando profondamente.'
+                        ],
+                        mistake: 'Forzare l’allungamento oltre la soglia del dolore invece di rilassare i muscoli con il respiro.'
+                    }
+                ],
+                meals: [
+                    {
+                        id: 'm7',
+                        type: 'Colazione',
+                        name: 'Pancake Proteici alla Banana',
+                        kcal: 440,
+                        macros: '440 kcal • 30g Pro • 56g Carb • 9g Grassi',
+                        prepTime: '12 min',
+                        completed: false,
+                        ingredients: [
+                            '1 banana matura (100g)',
+                            '2 albumi + 1 uovo intero',
+                            '40g farina d’avena',
+                            '1 cucchiaino di miele o sciroppo d’acero'
+                        ],
+                        steps: [
+                            'Schiaccia la banana con una forchetta fino a ottenere una purea liscia.',
+                            'Unisci uova e farina d’avena mescolando fino a ottenere una pastella omogenea.',
+                            'Cuoci piccoli mestoli in padella antiaderente calda 2 minuti per lato.'
+                        ]
+                    },
+                    {
+                        id: 'm8',
+                        type: 'Pranzo',
+                        name: 'Bowl di Quinoa, Ceci, Feta e Cetrioli',
+                        kcal: 590,
+                        macros: '590 kcal • 28g Pro • 68g Carb • 22g Grassi',
+                        prepTime: '15 min',
+                        completed: false,
+                        ingredients: [
+                            '80g quinoa tricolore',
+                            '120g ceci cotti',
+                            '60g formaggio feta greca',
+                            '1 cetriolo, pomodorini e 1 cucchiaio olio EVO'
+                        ],
+                        steps: [
+                            'Sciacqua bene la quinoa sotto acqua corrente e lessala per 12 minuti.',
+                            'Scolala, lasciala raffreddare leggermente e assembla la bowl con ceci, feta a cubetti e verdure fresche.',
+                            'Condisci con olio EVO, succo di limone e origano.'
+                        ]
+                    },
+                    {
+                        id: 'm9',
+                        type: 'Cena',
+                        name: 'Merluzzo al Vapore con Purè di Patate e Spinaci',
+                        kcal: 520,
+                        macros: '520 kcal • 42g Pro • 54g Carb • 14g Grassi',
+                        prepTime: '20 min',
+                        completed: false,
+                        ingredients: [
+                            '200g filetti di merluzzo',
+                            '250g patate',
+                            '150g spinaci freschi',
+                            '1 cucchiaio olio EVO e prezzemolo'
+                        ],
+                        steps: [
+                            'Lessa le patate sbucciate a tocchetti per 15 minuti e schiacciale con una forchetta e un filo d’olio.',
+                            'Cuoci il merluzzo al vapore o in padella con coperchio e un goccio d’acqua per 7-8 minuti.',
+                            'Scotta gli spinaci 2 minuti in padella e impiatta tutto insieme.'
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 'gio',
+                shortName: 'Gio',
+                dayNumber: '11',
+                fullName: 'Giovedì 11 Dicembre',
+                workoutTitle: 'Upper Body — Ipertrofia',
+                duration: '55 min',
+                exercises: [
+                    {
+                        id: 'e9',
+                        name: 'Spinte Manubri su Panca Inclinata',
+                        sets: '4 × 10 rip',
+                        load: '22 kg • 75s rec',
+                        completed: false,
+                        svgType: 'bench',
+                        steps: [
+                            'Imposta lo schienale della panca a 30° (non troppo verticale).',
+                            'Spingi i manubri verso l’alto convergendo leggermente senza farli sbattere tra loro.',
+                            'Controlla la discesa portando i manubri ai lati del petto alto.'
+                        ],
+                        mistake: 'Inclinare eccessivamente la panca a 45° trasformando l’esercizio in un lavoro quasi esclusivo per le spalle.'
+                    },
+                    {
+                        id: 'e10',
+                        name: 'Rematore con Manubrio Singolo',
+                        sets: '3 × 10/lato',
+                        load: '24 kg • 60s rec',
+                        completed: false,
+                        svgType: 'pull',
+                        steps: [
+                            'Appoggia ginocchio e mano dello stesso lato sulla panca piana mantenendo la schiena piatta.',
+                            'Tira il manubrio verso l’anca (non verso il petto) tenendo il gomito vicino al fianco.',
+                            'Distendi completamente il braccio in basso prima della ripetizione successiva.'
+                        ],
+                        mistake: 'Ruotare il busto per dare slancio al manubrio nella fase iniziale.'
+                    }
+                ],
+                meals: [
+                    {
+                        id: 'm10',
+                        type: 'Colazione',
+                        name: 'Yogurt Greco 0%, Granola Croccante e Banana',
+                        kcal: 430,
+                        macros: '430 kcal • 25g Pro • 58g Carb • 10g Grassi',
+                        prepTime: '3 min',
+                        completed: false,
+                        ingredients: [
+                            '200g yogurt greco bianco 0%',
+                            '45g granola d’avena senza zuccheri aggiunti',
+                            '1 banana media a rondelle',
+                            'Cannella in polvere q.b.'
+                        ],
+                        steps: [
+                            'Versa lo yogurt greco in una ciotola e spolvera con cannella.',
+                            'Aggiungi la banana affettata e la granola croccante solo al momento di mangiare.'
+                        ]
+                    },
+                    {
+                        id: 'm11',
+                        type: 'Pranzo',
+                        name: 'Riso Venere con Gamberetti e Zucchine',
+                        kcal: 610,
+                        macros: '610 kcal • 40g Pro • 78g Carb • 14g Grassi',
+                        prepTime: '20 min',
+                        completed: false,
+                        ingredients: [
+                            '90g riso venere integrale',
+                            '180g code di gamberi sgusciate',
+                            '150g zucchine a julienne',
+                            '1 cucchiaio olio EVO e scorza di limone'
+                        ],
+                        steps: [
+                            'Lessa il riso venere seguendo i tempi sulla confezione (circa 18 minuti).',
+                            'Salta zucchine e gamberi in padella per 4-5 minuti a fuoco vivace.',
+                            'Unisci il riso scolato e profuma con scorza di limone grattugiata e olio a crudo.'
+                        ]
+                    },
+                    {
+                        id: 'm12',
+                        type: 'Cena',
+                        name: 'Frittata al Forno con Verdure e Pane di Segale',
+                        kcal: 550,
+                        macros: '550 kcal • 34g Pro • 46g Carb • 24g Grassi',
+                        prepTime: '20 min',
+                        completed: false,
+                        ingredients: [
+                            '3 uova intere + 100ml albume',
+                            '150g peperoni e cipolla rossa',
+                            '2 fette di pane di segale (80g)',
+                            '1 cucchiaino olio EVO'
+                        ],
+                        steps: [
+                            'Taglia peperoni e cipolla a striscioline e falli appassire in padella 5 minuti.',
+                            'Versa le uova sbattute con l’albume sulle verdure e cuoci a fuoco dolce con coperchio per 8-10 minuti.',
+                            'Servi la frittata soffice con il pane di segale leggermente scaldato.'
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 'ven',
+                shortName: 'Ven',
+                dayNumber: '12',
+                fullName: 'Venerdì 12 Dicembre',
+                workoutTitle: 'Lower Body — Catena Posteriore',
+                duration: '55 min',
+                exercises: [
+                    {
+                        id: 'e11',
+                        name: 'Stacco Rumeno con Manubri (RDL)',
+                        sets: '4 × 8 rip',
+                        load: '26 kg/lato • 90s rec',
+                        completed: false,
+                        svgType: 'squat',
+                        steps: [
+                            'Tieni i manubri davanti alle cosce con le spalle ben bloccate indietro.',
+                            'Sblocca leggermente le ginocchia e spingi il bacino il più indietro possibile mantenendo la schiena dritta.',
+                            'Scendi fino a sentire un forte allungamento dei femorali (sotto il ginocchio), poi contrai i glutei per risalire.'
+                        ],
+                        mistake: 'Curvare la parte bassa della schiena per cercare di arrivare con i manubri fino a terra.'
+                    },
+                    {
+                        id: 'e12',
+                        name: 'Leg Press 45°',
+                        sets: '3 × 12 rip',
+                        load: '130 kg • 75s rec',
+                        completed: false,
+                        svgType: 'squat',
+                        steps: [
+                            'Appoggia i piedi al centro della pedana alla larghezza delle spalle.',
+                            'Sblocca i fermi e scendi controllando il carico fino a portare le cosce vicine al petto senza alzare il bacino.',
+                            'Spingi fino a quasi distendere le gambe senza bloccare completamente le ginocchia.'
+                        ],
+                        mistake: 'Staccare l’osso sacro dallo schienale nel punto più basso della discesa.'
+                    }
+                ],
+                meals: [
+                    {
+                        id: 'm13',
+                        type: 'Colazione',
+                        name: 'Cappuccino Proteico e Fette Biscottate con Marmellata',
+                        kcal: 420,
+                        macros: '420 kcal • 28g Pro • 55g Carb • 9g Grassi',
+                        prepTime: '5 min',
+                        completed: false,
+                        ingredients: [
+                            '250ml latte parzialmente scremato + caffè',
+                            '20g proteine neutro/vaniglia sciolte nel latte',
+                            '4 fette biscottate integrali',
+                            '30g marmellata 100% frutta + 10g burro d’arachidi'
+                        ],
+                        steps: [
+                            'Prepara il caffè e monta il latte caldo con le proteine usando un montalatte.',
+                            'Spalma un velo di burro d’arachidi e la marmellata sulle fette biscottate.'
+                        ]
+                    },
+                    {
+                        id: 'm14',
+                        type: 'Pranzo',
+                        name: 'Piadina Integrale con Bresaola, Rucola e Grana',
+                        kcal: 580,
+                        macros: '580 kcal • 41g Pro • 58g Carb • 19g Grassi',
+                        prepTime: '7 min',
+                        completed: false,
+                        ingredients: [
+                            '1 piadina integrale all’olio d’oliva (90g)',
+                            '100g bresaola della Valtellina',
+                            '25g scaglie di Parmigiano Reggiano',
+                            'Rucola fresca, pomodorini e succo di limone'
+                        ],
+                        steps: [
+                            'Scalda la piadina su una padella antiaderente 1 minuto per lato.',
+                            'Farcisci con rucola, bresaola condita con qualche goccia di limone e le scaglie di Grana.',
+                            'Arrotola e gusta subito.'
+                        ]
+                    },
+                    {
+                        id: 'm15',
+                        type: 'Cena',
+                        name: 'Tagliata di Manzo con Rucola e Patate al Forno',
+                        kcal: 660,
+                        macros: '660 kcal • 46g Pro • 52g Carb • 28g Grassi',
+                        prepTime: '20 min',
+                        completed: false,
+                        ingredients: [
+                            '180g controfiletto di manzo',
+                            '220g patate a spicchi',
+                            'Una manciata di rucola',
+                            '1 cucchiaio olio EVO, sale grosso e rosmarino'
+                        ],
+                        steps: [
+                            'Cuoci le patate a spicchi in friggitrice ad aria o forno a 200°C per 18 minuti.',
+                            'Scalda una ghisa fino a renderla rovente e cuoci la carne 2-3 minuti per lato per mantenerla rosa al centro.',
+                            'Lascia riposare la carne 2 minuti prima di tagliarla a listarelle sopra la rucola.'
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 'sab',
+                shortName: 'Sab',
+                dayNumber: '13',
+                fullName: 'Sabato 13 Dicembre',
+                workoutTitle: 'Full Body Metabolico & Cardio',
+                duration: '45 min',
+                exercises: [
+                    {
+                        id: 'e13',
+                        name: 'Circuito Kettlebell Swing & Push-up',
+                        sets: '4 giri × 40s lavoro',
+                        load: '16 kg KB • 60s rec',
+                        completed: false,
+                        svgType: 'cardio',
+                        steps: [
+                            'Esegui 15 Kettlebell Swing esplosivi spingendo con i fianchi (non tirando con le braccia).',
+                            'Passa subito a 10-12 piegamenti sulle braccia (Push-up) con corpo rigido.',
+                            'Recupera 60 secondi al termine di ogni giro completo.'
+                        ],
+                        mistake: 'Trasformare lo swing in uno squat anziché un movimento di flesso-estensione dell’anca.'
+                    }
+                ],
+                meals: [
+                    {
+                        id: 'm16',
+                        type: 'Colazione',
+                        name: 'Crepes Dolci con Ricotta e Gocce di Cioccolato',
+                        kcal: 470,
+                        macros: '470 kcal • 29g Pro • 52g Carb • 15g Grassi',
+                        prepTime: '12 min',
+                        completed: false,
+                        ingredients: [
+                            '50g farina d’avena o integrale',
+                            '120ml albume + 1 cucchiaino olio di cocco',
+                            '100g ricotta vaccina light',
+                            '10g gocce di cioccolato fondente 75%'
+                        ],
+                        steps: [
+                            'Frulla farina, albume e un goccio d’acqua per creare due crepes sottili.',
+                            'Cuoci 2 minuti per lato in padella leggermente unta.',
+                            'Farcisci con la ricotta lavorata a crema e le gocce di cioccolato.'
+                        ]
+                    },
+                    {
+                        id: 'm17',
+                        type: 'Pranzo',
+                        name: 'Poke Bowl Salmone, Edamame, Avocado e Riso',
+                        kcal: 650,
+                        macros: '650 kcal • 36g Pro • 76g Carb • 22g Grassi',
+                        prepTime: '15 min',
+                        completed: false,
+                        ingredients: [
+                            '90g riso per sushi o basmati',
+                            '120g salmone abbattuto a cubetti',
+                            '60g fagioli edamame sgranati',
+                            '40g avocado, salsa di soia e semi di sesamo'
+                        ],
+                        steps: [
+                            'Cuoci il riso e lascialo intiepidire in una ciotola capiente.',
+                            'Disponi a spicchi il salmone a cubetti, gli edamame lessati e l’avocado.',
+                            'Condisci con un cucchiaio di salsa di soia e semi di sesamo tostati.'
+                        ]
+                    },
+                    {
+                        id: 'm18',
+                        type: 'Cena',
+                        name: 'Pizza Margherita Artigianale (Pasto Libero Bilanciato)',
+                        kcal: 780,
+                        macros: '780 kcal • 34g Pro • 98g Carb • 26g Grassi',
+                        prepTime: 'Serata',
+                        completed: false,
+                        ingredients: [
+                            '1 pizza margherita classica al forno a legna',
+                            'Acqua naturale e una porzione di verdure grigliate prima'
+                        ],
+                        steps: [
+                            'Goditi la serata senza sensi di colpa: un pasto libero a settimana aiuta l’aderenza mentale alla dieta.',
+                            'Consiglio: inizia con un contorno di verdure grigliate per aumentare la sazietà.'
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 'dom',
+                shortName: 'Dom',
+                dayNumber: '14',
+                fullName: 'Domenica 14 Dicembre',
+                workoutTitle: 'Giorno di Riposo Completo',
+                duration: 'Rest Day',
+                exercises: [
+                    {
+                        id: 'e14',
+                        name: 'Passeggiata all’Aperto & Recupero Mentale',
+                        sets: '8.000 - 10.000 passi',
+                        load: 'Ritmo libero',
+                        completed: false,
+                        svgType: 'cardio',
+                        steps: [
+                            'Dedica la giornata al recupero muscolare e al riposo del sistema nervoso.',
+                            'Una passeggiata leggera al parco favorisce la circolazione e riduce la rigidità muscolare.'
+                        ],
+                        mistake: 'Saltare il riposo pensando che allenarsi 7 giorni su 7 porti più risultati: i muscoli crescono mentre recuperi.'
+                    }
+                ],
+                meals: [
+                    {
+                        id: 'm19',
+                        type: 'Colazione',
+                        name: 'Bowl di Yogurt, Frutta Fresca e Burro di Mandorle',
+                        kcal: 450,
+                        macros: '450 kcal • 24g Pro • 48g Carb • 18g Grassi',
+                        prepTime: '5 min',
+                        completed: false,
+                        ingredients: [
+                            '200g yogurt greco intero o skyr',
+                            '1 kiwi + 1/2 mela a cubetti',
+                            '35g fiocchi di farro soffiati',
+                            '15g burro di mandorle 100%'
+                        ],
+                        steps: [
+                            'Unisci lo yogurt ai cereali soffiati e alla frutta tagliata fresca.',
+                            'Completa colando sopra il burro di mandorle cremoso.'
+                        ]
+                    },
+                    {
+                        id: 'm20',
+                        type: 'Pranzo',
+                        name: 'Lasagna Leggera di Zucchine, Ricotta e Ragù Magro',
+                        kcal: 640,
+                        macros: '640 kcal • 44g Pro • 56g Carb • 25g Grassi',
+                        prepTime: '35 min',
+                        completed: false,
+                        ingredients: [
+                            '120g sfoglie fresche per lasagne',
+                            '150g macinato magro di manzo con passata di pomodoro',
+                            '100g ricotta vaccina + 20g parmigiano',
+                            '150g zucchine grigliate'
+                        ],
+                        steps: [
+                            'Prepara un ragù veloce cuocendo il macinato con passata di pomodoro per 15 minuti.',
+                            'Alterna in una pirofila monoporzione sfoglie, ragù, zucchine grigliate e fiocchi di ricotta.',
+                            'Inforna a 190°C per 20 minuti fino a doratura.'
+                        ]
+                    },
+                    {
+                        id: 'm21',
+                        type: 'Cena',
+                        name: 'Vellutata di Zucca con Crostini e Fiocchi di Latte',
+                        kcal: 490,
+                        macros: '490 kcal • 32g Pro • 54g Carb • 15g Grassi',
+                        prepTime: '20 min',
+                        completed: false,
+                        ingredients: [
+                            '300g zucca pulita + 100g patate',
+                            '150g fiocchi di latte magri',
+                            '50g pane integrale a cubetti tostati',
+                            '1 cucchiaio olio EVO e rosmarino'
+                        ],
+                        steps: [
+                            'Lessa zucca e patate a cubetti per 15 minuti in poca acqua, poi frulla fino a ottenere una crema vellutata.',
+                            'Servi calda con i fiocchi di latte al centro, i crostini croccanti e un giro d’olio EVO.'
+                        ]
+                    }
+                ]
+            }
+        ];
+
+        // Salva copia profonda del piano iniziale per la libreria dei professionisti
+        professionalPlans[0].days = JSON.parse(JSON.stringify(weekData));
+
+        // =========================================================================
+        // STATO APPLICAZIONE E VARIABILI GLOBALI
+        // =========================================================================
+        // weekData punta sempre ai 7 giorni della settimana attualmente selezionata
+        let weeksList = [];          // [{ key, monday, days }] ordinate per data
+        let selectedWeekIndex = 0;
+        let activePlanDays = null;   // piano usato come modello per le nuove settimane
+        let selectedDayIndex = 0;
+        let timerInterval = null;
+        let timerSecondsLeft = 90;
+        let isTimerRunning = false;
+        let lastParsedOCRData = null;
+
+        // =========================================================================
+        // FUNZIONI DI RENDERING UI
+        // =========================================================================
+        function initApp() {
+            activePlanDays = professionalPlans[0].days;
+            const monday = mondayOf(new Date());
+            if (loadSavedState()) {
+                // Dati salvati trovati: riapre sulla settimana di oggi (la crea se manca)
+                goToWeek(monday, true);
+            } else {
+                // Primo avvio: la settimana demo viene riallineata a quella reale (lunedì-domenica)
+                relabelWeek(weekData, monday);
+                weeksList = [{ key: weekKey(monday), monday, days: weekData }];
+                switchWeek(0);
+            }
+            try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+            setupAppleIcon();
+        }
+
+        // Renderizza la barra dei 7 giorni della settimana
+        function renderWeekSelector() {
+            const container = document.getElementById('week-selector');
+            container.innerHTML = '';
+
+            weekData.forEach((day, idx) => {
+                const isSelected = idx === selectedDayIndex;
+                const progress = calculateDayProgress(day);
+                const isDayDone = progress === 100;
+
+                const btn = document.createElement('button');
+                btn.onclick = () => selectDay(idx);
+                btn.className = `flex flex-col items-center py-2.5 px-1 rounded-2xl transition-all duration-200 ${
+                    isSelected 
+                        ? 'bg-slate-900 text-white shadow-md scale-105' 
+                        : 'bg-slate-50 hover:bg-slate-100 text-slate-600'
+                }`;
+
+                btn.innerHTML = `
+                    <span class="text-[11px] font-semibold ${isSelected ? 'text-slate-300' : 'text-slate-400'}">${day.shortName}</span>
+                    <span class="text-sm font-extrabold mt-0.5">${day.dayNumber}</span>
+                    <span class="w-1.5 h-1.5 rounded-full mt-1.5 ${
+                        isDayDone 
+                            ? 'bg-emerald-400' 
+                            : progress > 0 
+                                ? 'bg-indigo-400' 
+                                : isSelected ? 'bg-slate-700' : 'bg-transparent'
+                    }"></span>
+                `;
+                container.appendChild(btn);
+            });
+        }
+
+        // Renderizza scheda allenamento, piano alimentare e barra progresso del giorno attivo
+        function renderDayContent() {
+            saveState(); // ogni modifica passa da qui: salvataggio automatico
+            const currentDay = weekData[selectedDayIndex];
+
+            // Aggiorna titoli header
+            document.getElementById('current-date-label').textContent = currentDay.fullName;
+            document.getElementById('workout-title').textContent = currentDay.workoutTitle;
+            document.getElementById('workout-duration').textContent = currentDay.duration;
+
+            // Calcolo calorie totali del giorno
+            const totalKcal = currentDay.meals.reduce((acc, m) => acc + Number(m.kcal), 0);
+            document.getElementById('total-kcal').textContent = `${totalKcal.toLocaleString('it-IT')} kcal`;
+
+            // Render Lista Esercizi
+            const exList = document.getElementById('exercises-list');
+            exList.innerHTML = '';
+
+            currentDay.exercises.forEach((ex, exIdx) => {
+                const item = document.createElement('div');
+                item.className = `flex items-center justify-between p-3.5 rounded-2xl border transition-all ${
+                    ex.completed 
+                        ? 'bg-indigo-50/40 border-indigo-100' 
+                        : 'bg-slate-50/80 border-slate-200/70 hover:border-indigo-200'
+                }`;
+
+                item.innerHTML = `
+                    <div class="flex items-center gap-3.5 flex-1 min-w-0 cursor-pointer" onclick="toggleExercise(${exIdx})">
+                        <div class="w-6 h-6 rounded-xl flex items-center justify-center border-2 transition-colors shrink-0 ${
+                            ex.completed 
+                                ? 'bg-indigo-600 border-indigo-600 text-white' 
+                                : 'border-slate-300 bg-white'
+                        }">
+                            ${ex.completed ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>' : ''}
+                        </div>
+                        <div class="truncate">
+                            <p class="text-sm font-bold truncate ${ex.completed ? 'line-through text-slate-400' : 'text-slate-800'}">${ex.name}</p>
+                            <p class="text-xs font-medium text-slate-500 mt-0.5">${ex.sets} • <span class="text-indigo-600 font-semibold">${ex.load}</span></p>
+                        </div>
+                    </div>
+                    <button onclick="openExerciseModal(${exIdx})" class="ml-2 shrink-0 flex items-center gap-1 text-xs font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 active:scale-95 px-3 py-2 rounded-xl transition">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z"/>
+                        </svg>
+                        <span>Guida</span>
+                    </button>
+                `;
+                exList.appendChild(item);
+            });
+
+            // Render Lista Pasti
+            const mealsList = document.getElementById('meals-list');
+            mealsList.innerHTML = '';
+
+            currentDay.meals.forEach((meal, mealIdx) => {
+                const item = document.createElement('div');
+                item.className = `flex items-center justify-between p-3.5 rounded-2xl border transition-all ${
+                    meal.completed 
+                        ? 'bg-emerald-50/40 border-emerald-100' 
+                        : 'bg-slate-50/80 border-slate-200/70 hover:border-emerald-200'
+                }`;
+
+                item.innerHTML = `
+                    <div class="flex items-center gap-3.5 flex-1 min-w-0 cursor-pointer" onclick="toggleMeal(${mealIdx})">
+                        <div class="w-6 h-6 rounded-xl flex items-center justify-center border-2 transition-colors shrink-0 ${
+                            meal.completed 
+                                ? 'bg-emerald-600 border-emerald-600 text-white' 
+                                : 'border-slate-300 bg-white'
+                        }">
+                            ${meal.completed ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>' : ''}
+                        </div>
+                        <div class="truncate">
+                            <div class="flex items-center gap-2">
+                                <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 bg-emerald-100/80 px-1.5 py-0.5 rounded">${meal.type}</span>
+                                <span class="text-[11px] font-semibold text-slate-400">${meal.kcal} kcal</span>
+                            </div>
+                            <p class="text-sm font-bold truncate mt-0.5 ${meal.completed ? 'line-through text-slate-400' : 'text-slate-800'}">${meal.name}</p>
+                        </div>
+                    </div>
+                    <button onclick="openMealModal(${mealIdx})" class="ml-2 shrink-0 flex items-center gap-1 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 active:scale-95 px-3 py-2 rounded-xl transition">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"/>
+                        </svg>
+                        <span>Ricetta</span>
+                    </button>
+                `;
+                mealsList.appendChild(item);
+            });
+
+            updateProgressUI();
+        }
+
+        // =========================================================================
+        // INTERAZIONI & CALCOLO PROGRESSI
+        // =========================================================================
+        function selectDay(index) {
+            selectedDayIndex = index;
+            renderWeekSelector();
+            renderDayContent();
+        }
+
+        function toggleExercise(exIdx) {
+            const ex = weekData[selectedDayIndex].exercises[exIdx];
+            ex.completed = !ex.completed;
+            renderDayContent();
+            renderWeekSelector();
+            if (ex.completed) showToast('Esercizio completato! 💪');
+        }
+
+        function toggleMeal(mealIdx) {
+            const meal = weekData[selectedDayIndex].meals[mealIdx];
+            meal.completed = !meal.completed;
+            renderDayContent();
+            renderWeekSelector();
+            if (meal.completed) showToast(`${meal.type} registrata! 🥗`);
+        }
+
+        function calculateDayProgress(day) {
+            const totalItems = day.exercises.length + day.meals.length;
+            if (totalItems === 0) return 0;
+            const completedExercises = day.exercises.filter(e => e.completed).length;
+            const completedMeals = day.meals.filter(m => m.completed).length;
+            return Math.round(((completedExercises + completedMeals) / totalItems) * 100);
+        }
+
+        function updateProgressUI() {
+            const pct = calculateDayProgress(weekData[selectedDayIndex]);
+            document.getElementById('progress-text').textContent = `${pct}% completato`;
+            document.getElementById('progress-bar').style.width = `${pct}%`;
+        }
+
+        // =========================================================================
+        // MODALE GUIDA ESERCIZIO & TIMER
+        // =========================================================================
+        function getExerciseSVG(type) {
+            // Illustrazioni vettoriali minimaliste e pulite per le diverse tipologie di movimento
+            const svgs = {
+                bench: `
+                    <svg class="w-40 h-24 text-indigo-600" viewBox="0 0 200 110" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+                        <!-- Panca -->
+                        <line x1="35" y1="85" x2="165" y2="85" stroke="#94A3B8" stroke-width="5"/>
+                        <line x1="55" y1="85" x2="55" y2="102" stroke="#94A3B8" stroke-width="4"/>
+                        <line x1="145" y1="85" x2="145" y2="102" stroke="#94A3B8" stroke-width="4"/>
+                        <!-- Corpo stilizzato -->
+                        <circle cx="52" cy="70" r="9" fill="#E0E7FF"/>
+                        <line x1="62" y1="76" x2="130" y2="76" stroke="#4F46E5" stroke-width="5"/>
+                        <polyline points="130,76 155,76 165,98" stroke="#4F46E5" stroke-width="4"/>
+                        <!-- Braccia e Bilanciere -->
+                        <line x1="88" y1="76" x2="88" y2="34" stroke="#4F46E5" stroke-width="4"/>
+                        <line x1="60" y1="34" x2="116" y2="34" stroke="#1E1B4B" stroke-width="4"/>
+                        <rect x="54" y="22" width="6" height="24" rx="2" fill="#4F46E5" stroke="none"/>
+                        <rect x="116" y="22" width="6" height="24" rx="2" fill="#4F46E5" stroke="none"/>
+                        <!-- Frecce movimento -->
+                        <path d="M135 45 L135 25 M130 30 L135 25 L140 30" stroke="#10B981" stroke-width="2.5"/>
+                    </svg>
+                    <span class="text-[11px] font-semibold text-indigo-700 mt-1">Traiettoria verticale controllata • Scapole addotte</span>
+                `,
+                squat: `
+                    <svg class="w-40 h-24 text-indigo-600" viewBox="0 0 200 110" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+                        <!-- Pavimento -->
+                        <line x1="40" y1="100" x2="160" y2="100" stroke="#94A3B8" stroke-width="4"/>
+                        <!-- Figura Squat -->
+                        <circle cx="95" cy="24" r="9" fill="#E0E7FF"/>
+                        <!-- Bilanciere spalle -->
+                        <line x1="72" y1="38" x2="118" y2="38" stroke="#1E1B4B" stroke-width="4"/>
+                        <!-- Busto e Gambe -->
+                        <polyline points="95,34 82,66 112,72 98,98" stroke="#4F46E5" stroke-width="4.5"/>
+                        <!-- Frecce -->
+                        <path d="M140 40 L140 70 M135 65 L140 70 L145 65" stroke="#10B981" stroke-width="2.5"/>
+                    </svg>
+                    <span class="text-[11px] font-semibold text-indigo-700 mt-1">Schiena neutra • Spinta uniforme su tutto il piede</span>
+                `,
+                pull: `
+                    <svg class="w-40 h-24 text-indigo-600" viewBox="0 0 200 110" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+                        <!-- Sbarra alta -->
+                        <line x1="55" y1="18" x2="145" y2="18" stroke="#1E1B4B" stroke-width="4.5"/>
+                        <!-- Persona -->
+                        <circle cx="100" cy="48" r="9" fill="#E0E7FF"/>
+                        <line x1="100" y1="58" x2="100" y2="95" stroke="#4F46E5" stroke-width="5"/>
+                        <polyline points="72,18 82,45 100,62 118,45 128,18" stroke="#4F46E5" stroke-width="4"/>
+                        <path d="M150 30 L150 58 M145 53 L150 58 L155 53" stroke="#10B981" stroke-width="2.5"/>
+                    </svg>
+                    <span class="text-[11px] font-semibold text-indigo-700 mt-1">Deprimi le spalle • Porta i gomiti verso i fianchi</span>
+                `,
+                shoulder: `
+                    <svg class="w-40 h-24 text-indigo-600" viewBox="0 0 200 110" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="100" cy="26" r="9" fill="#E0E7FF"/>
+                        <line x1="100" y1="36" x2="100" y2="92" stroke="#4F46E5" stroke-width="5"/>
+                        <line x1="50" y1="46" x2="150" y2="46" stroke="#4F46E5" stroke-width="4"/>
+                        <rect x="42" y="40" width="8" height="12" rx="2" fill="#1E1B4B" stroke="none"/>
+                        <rect x="150" y="40" width="8" height="12" rx="2" fill="#1E1B4B" stroke="none"/>
+                        <path d="M46 72 Q46 56 54 52" stroke="#10B981" stroke-width="2.5" stroke-dasharray="3 3"/>
+                        <path d="M154 72 Q154 56 146 52" stroke="#10B981" stroke-width="2.5" stroke-dasharray="3 3"/>
+                    </svg>
+                    <span class="text-[11px] font-semibold text-indigo-700 mt-1">Elevazione controllata • Fermati all’altezza delle spalle</span>
+                `,
+                core: `
+                    <svg class="w-40 h-24 text-indigo-600" viewBox="0 0 200 110" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="25" y1="88" x2="175" y2="88" stroke="#94A3B8" stroke-width="4"/>
+                        <circle cx="48" cy="54" r="8" fill="#E0E7FF"/>
+                        <polyline points="56,64 56,86 72,86" stroke="#4F46E5" stroke-width="4"/>
+                        <line x1="56" y1="62" x2="156" y2="84" stroke="#4F46E5" stroke-width="5"/>
+                    </svg>
+                    <span class="text-[11px] font-semibold text-indigo-700 mt-1">Allineamento testa-talloni • Addome e glutei attivi</span>
+                `,
+                cardio: `
+                    <svg class="w-40 h-24 text-indigo-600" viewBox="0 0 200 110" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M25 58 L65 58 L78 32 L94 82 L110 44 L122 58 L175 58" stroke="#4F46E5" stroke-width="4"/>
+                    </svg>
+                    <span class="text-[11px] font-semibold text-indigo-700 mt-1">Ritmo costante • Respirazione regolare e fluida</span>
+                `
+            };
+            return svgs[type] || svgs.bench;
+        }
+
+        function openExerciseModal(exIdx) {
+            const ex = weekData[selectedDayIndex].exercises[exIdx];
+            document.getElementById('modal-ex-name').textContent = ex.name;
+            document.getElementById('modal-ex-meta').textContent = `${ex.sets} • ${ex.load}`;
+            document.getElementById('modal-ex-illustration').innerHTML = getExerciseSVG(ex.svgType);
+            document.getElementById('modal-ex-mistake').textContent = ex.mistake;
+
+            const stepsEl = document.getElementById('modal-ex-steps');
+            stepsEl.innerHTML = ex.steps.map((step, i) => `
+                <li class="flex items-start gap-2.5">
+                    <span class="w-5 h-5 rounded-full bg-indigo-100 text-indigo-700 text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">${i + 1}</span>
+                    <span class="leading-relaxed">${step}</span>
+                </li>
+            `).join('');
+
+            resetTimer(90);
+            const modal = document.getElementById('exercise-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeExerciseModal() {
+            stopTimer();
+            const modal = document.getElementById('exercise-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // Gestione Timer Recupero
+        function updateTimerDisplay() {
+            const mins = String(Math.floor(timerSecondsLeft / 60)).padStart(2, '0');
+            const secs = String(timerSecondsLeft % 60).padStart(2, '0');
+            document.getElementById('timer-display').textContent = `${mins}:${secs}`;
+        }
+
+        function setTimerSeconds(sec) {
+            stopTimer();
+            timerSecondsLeft = sec;
+            updateTimerDisplay();
+        }
+
+        function resetTimer(sec) {
+            stopTimer();
+            timerSecondsLeft = sec;
+            updateTimerDisplay();
+        }
+
+        function stopTimer() {
+            clearInterval(timerInterval);
+            isTimerRunning = false;
+            document.getElementById('timer-toggle-btn').textContent = 'Avvia';
+        }
+
+        function toggleTimer() {
+            if (isTimerRunning) {
+                stopTimer();
+            } else {
+                if (timerSecondsLeft <= 0) timerSecondsLeft = 90;
+                isTimerRunning = true;
+                document.getElementById('timer-toggle-btn').textContent = 'Pausa';
+                timerInterval = setInterval(() => {
+                    timerSecondsLeft--;
+                    updateTimerDisplay();
+                    if (timerSecondsLeft <= 0) {
+                        stopTimer();
+                        showToast('Recupero terminato! Pronto per la prossima serie 🔔');
+                    }
+                }, 1000);
+            }
+        }
+
+        // =========================================================================
+        // MODALE PREPARAZIONE PASTO / RICETTA
+        // =========================================================================
+        function openMealModal(mealIdx) {
+            const meal = weekData[selectedDayIndex].meals[mealIdx];
+            document.getElementById('modal-meal-type').textContent = meal.type;
+            document.getElementById('modal-meal-time').textContent = `⏱ ${meal.prepTime}`;
+            document.getElementById('modal-meal-name').textContent = meal.name;
+            document.getElementById('modal-meal-macros').textContent = meal.macros;
+
+            const ingEl = document.getElementById('modal-meal-ingredients');
+            ingEl.innerHTML = meal.ingredients.map(ing => `
+                <div class="flex items-center gap-2">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
+                    <span>${ing}</span>
+                </div>
+            `).join('');
+
+            const stepsEl = document.getElementById('modal-meal-steps');
+            stepsEl.innerHTML = meal.steps.map((step, i) => `
+                <li class="flex items-start gap-2.5">
+                    <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">${i + 1}</span>
+                    <span class="leading-relaxed">${step}</span>
+                </li>
+            `).join('');
+
+            const modal = document.getElementById('meal-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeMealModal() {
+            const modal = document.getElementById('meal-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // =========================================================================
+        // MODALE AGGIUNTA RAPIDA (+ AGGIUNGI)
+        // =========================================================================
+        function openAddModal() {
+            const modal = document.getElementById('add-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeAddModal() {
+            const modal = document.getElementById('add-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function switchAddTab(tab) {
+            const btnEx = document.getElementById('tab-add-exercise');
+            const btnMeal = document.getElementById('tab-add-meal');
+            const formEx = document.getElementById('form-add-exercise');
+            const formMeal = document.getElementById('form-add-meal');
+
+            if (tab === 'exercise') {
+                btnEx.className = 'py-2 text-xs font-bold rounded-xl bg-white text-indigo-600 shadow-xs transition';
+                btnMeal.className = 'py-2 text-xs font-bold rounded-xl text-slate-500 hover:text-slate-800 transition';
+                formEx.classList.remove('hidden');
+                formMeal.classList.add('hidden');
+            } else {
+                btnMeal.className = 'py-2 text-xs font-bold rounded-xl bg-white text-emerald-600 shadow-xs transition';
+                btnEx.className = 'py-2 text-xs font-bold rounded-xl text-slate-500 hover:text-slate-800 transition';
+                formMeal.classList.remove('hidden');
+                formEx.classList.add('hidden');
+            }
+        }
+
+        function handleAddExercise(e) {
+            e.preventDefault();
+            const name = document.getElementById('new-ex-name').value.trim();
+            const sets = document.getElementById('new-ex-sets').value.trim();
+            const load = document.getElementById('new-ex-load').value.trim();
+            const tip = document.getElementById('new-ex-tip').value.trim() || 'Mantieni il movimento controllato in entrambe le fasi.';
+
+            weekData[selectedDayIndex].exercises.push({
+                id: 'ex-' + Date.now(),
+                name,
+                sets,
+                load,
+                completed: false,
+                svgType: 'shoulder',
+                steps: [
+                    'Posizionati in modo stabile prima di iniziare la prima ripetizione.',
+                    tip,
+                    'Respira in modo regolare espirando durante la fase di massimo sforzo.'
+                ],
+                mistake: 'Eseguire il movimento troppo velocemente sfruttando lo slancio invece del controllo muscolare.'
+            });
+
+            e.target.reset();
+            closeAddModal();
+            renderDayContent();
+            renderWeekSelector();
+            showToast('Nuovo esercizio aggiunto alla scheda!');
+        }
+
+        function handleAddMeal(e) {
+            e.preventDefault();
+            const type = document.getElementById('new-meal-type').value;
+            const kcal = Number(document.getElementById('new-meal-kcal').value);
+            const name = document.getElementById('new-meal-name').value.trim();
+            const prep = document.getElementById('new-meal-prep').value.trim() || 'Assembla gli ingredienti freschi nelle quantità previste dal tuo piano.';
+
+            weekData[selectedDayIndex].meals.push({
+                id: 'meal-' + Date.now(),
+                type,
+                name,
+                kcal,
+                macros: `${kcal} kcal • Piano personalizzato`,
+                prepTime: '10 min',
+                completed: false,
+                ingredients: [prep],
+                steps: [
+                    'Prepara e pesa tutti gli ingredienti indicati.',
+                    prep,
+                    'Impiatta e consuma con calma.'
+                ]
+            });
+
+            e.target.reset();
+            closeAddModal();
+            renderDayContent();
+            renderWeekSelector();
+            showToast('Nuovo pasto aggiunto al piano!');
+        }
+
+        // Chiudi modale cliccando sullo sfondo esterno
+        function closeModalOnBackdrop(event, modalId) {
+            if (event.target.id === modalId) {
+                if (modalId === 'exercise-modal') closeExerciseModal();
+                if (modalId === 'meal-modal') closeMealModal();
+                if (modalId === 'add-modal') closeAddModal();
+                if (modalId === 'plans-modal') closePlansModal();
+                if (modalId === 'week-modal') closeWeekPicker();
+                if (modalId === 'backup-modal') closeBackupModal();
+            }
+        }
+
+        // =========================================================================
+        // MODALE 4: PIANI DEI PROFESSIONISTI & SCANSIONE OCR/AI
+        // =========================================================================
+        function openPlansModal() {
+            renderProfessionalPlans();
+            const modal = document.getElementById('plans-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closePlansModal() {
+            const modal = document.getElementById('plans-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function switchPlansTab(tab) {
+            const btnPros = document.getElementById('tab-plan-pros');
+            const btnScan = document.getElementById('tab-plan-scan');
+            const panelPros = document.getElementById('panel-plan-pros');
+            const panelScan = document.getElementById('panel-plan-scan');
+
+            if (tab === 'pros') {
+                btnPros.className = 'py-2.5 px-2 text-xs font-bold rounded-xl bg-white text-indigo-600 shadow-xs transition flex items-center justify-center gap-1.5';
+                btnScan.className = 'py-2.5 px-2 text-xs font-bold rounded-xl text-slate-500 hover:text-slate-800 transition flex items-center justify-center gap-1.5';
+                panelPros.classList.remove('hidden');
+                panelScan.classList.add('hidden');
+            } else {
+                btnScan.className = 'py-2.5 px-2 text-xs font-bold rounded-xl bg-white text-indigo-600 shadow-xs transition flex items-center justify-center gap-1.5';
+                btnPros.className = 'py-2.5 px-2 text-xs font-bold rounded-xl text-slate-500 hover:text-slate-800 transition flex items-center justify-center gap-1.5';
+                panelScan.classList.remove('hidden');
+                panelPros.classList.add('hidden');
+            }
+        }
+
+        function renderProfessionalPlans() {
+            const container = document.getElementById('panel-plan-pros');
+            container.innerHTML = professionalPlans.map((plan, idx) => `
+                <div class="bg-slate-50 border border-slate-200/80 hover:border-indigo-300 rounded-2xl p-4 transition">
+                    <div class="flex items-start justify-between gap-2 mb-1.5">
+                        <h4 class="text-sm font-extrabold text-slate-900">${plan.title}</h4>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-md shrink-0 ${plan.badgeColor}">${plan.badge}</span>
+                    </div>
+                    <p class="text-[11px] font-semibold text-indigo-600 mb-1.5">👨‍⚕️ ${plan.author}</p>
+                    <p class="text-xs text-slate-600 leading-relaxed mb-2.5">${plan.description}</p>
+                    <div class="flex items-center justify-between pt-2 border-t border-slate-200/70 gap-2">
+                        <span class="text-[10px] font-semibold text-slate-500">${plan.goal}</span>
+                        <button onclick="applyProfessionalPlan(${idx})" class="shrink-0 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow-xs transition">
+                            Applica al Calendario
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function applyProfessionalPlan(planIndex) {
+            const chosen = professionalPlans[planIndex];
+            const sourceDays = chosen.days;
+            activePlanDays = chosen.days; // le nuove settimane useranno questo piano
+
+            // Aggiorna tutti e 7 i giorni della settimana ciclando sui giorni modello del piano scelto
+            for (let i = 0; i < weekData.length; i++) {
+                const template = sourceDays[i % sourceDays.length];
+                weekData[i].workoutTitle = template.workoutTitle;
+                weekData[i].duration = template.duration;
+                weekData[i].exercises = JSON.parse(JSON.stringify(template.exercises)).map(ex => ({
+                    ...ex,
+                    id: ex.id + '-' + i + '-' + Date.now(),
+                    completed: false
+                }));
+                weekData[i].meals = JSON.parse(JSON.stringify(template.meals)).map(m => ({
+                    ...m,
+                    id: m.id + '-' + i + '-' + Date.now(),
+                    completed: false
+                }));
+            }
+
+            document.getElementById('active-plan-name').textContent = chosen.title;
+            selectedDayIndex = 0;
+            renderWeekSelector();
+            renderDayContent();
+            closePlansModal();
+            showToast(`Piano "${chosen.title}" applicato a tutta la settimana! 🎉`);
+        }
+
+        // Gestione caricamento file immagine/PDF per simulazione OCR
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            document.getElementById('upload-filename-label').textContent = `📄 File caricato: ${file.name}`;
+            loadSampleSheetText();
+            runSimulatedOCR();
+        }
+
+        // Carica testo di esempio realistico di una scheda scritta da un coach
+        function loadSampleSheetText() {
+            const sample = `ALLENAMENTO: Spinta & Schiena Focus
+- Panca Piana Bilanciere 4x8 70kg rec 90s
+- Lat Machine Avanti 3x10 60kg rec 75s
+- Alzate Laterali Manubri 3x12 12kg rec 60s
+
+ALIMENTAZIONE GIORNALIERA:
+- Colazione: Porridge avena 60g, latte 200ml e proteine 25g (460 kcal)
+- Pranzo: Riso basmati 90g, petto di pollo 160g e zucchine (640 kcal)
+- Cena: Salmone al forno 180g con patate dolci 200g (680 kcal)`;
+            document.getElementById('ocr-raw-text').value = sample;
+        }
+
+        // Simula l'analisi AI/OCR con overlay laser e riconoscimento intelligente
+        function runSimulatedOCR() {
+            const rawText = document.getElementById('ocr-raw-text').value.trim();
+            if (!rawText) {
+                showToast('Carica un file o clicca su "Carica foglio di esempio" prima!');
+                return;
+            }
+
+            const overlay = document.getElementById('scan-overlay');
+            overlay.classList.remove('hidden');
+
+            setTimeout(() => {
+                overlay.classList.add('hidden');
+                const parsed = parseRawFitnessText(rawText);
+                lastParsedOCRData = parsed;
+
+                const previewBox = document.getElementById('ocr-preview-box');
+                const previewList = document.getElementById('ocr-preview-list');
+                const statsBadge = document.getElementById('ocr-stats-badge');
+
+                statsBadge.textContent = `${parsed.exercises.length} esercizi • ${parsed.meals.length} pasti`;
+
+                const exHtml = parsed.exercises.map(ex => `
+                    <div class="flex items-center justify-between bg-white px-2.5 py-1.5 rounded-lg border border-emerald-100">
+                        <span class="font-semibold text-slate-800 truncate">🏋️ ${ex.name}</span>
+                        <span class="text-[10px] font-bold text-indigo-600 shrink-0 ml-2">${ex.sets} • Guida abbinata</span>
+                    </div>
+                `).join('');
+
+                const mealsHtml = parsed.meals.map(m => `
+                    <div class="flex items-center justify-between bg-white px-2.5 py-1.5 rounded-lg border border-emerald-100">
+                        <span class="font-semibold text-slate-800 truncate">🥗 ${m.type}: ${m.name}</span>
+                        <span class="text-[10px] font-bold text-emerald-700 shrink-0 ml-2">${m.kcal} kcal • Ricetta</span>
+                    </div>
+                `).join('');
+
+                previewList.innerHTML = exHtml + mealsHtml;
+                previewBox.classList.remove('hidden');
+                showToast('Scheda riconosciuta e collegata alle guide!');
+            }, 1300);
+        }
+
+        // Parser intelligente che trasforma righe di testo grezzo in oggetti strutturati con guide
+        function parseRawFitnessText(text) {
+            const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+            let workoutTitle = 'Scheda Personalizzata Importata';
+            const exercises = [];
+            const meals = [];
+
+            lines.forEach(line => {
+                const lower = line.toLowerCase();
+                if (lower.startsWith('allenamento:')) {
+                    workoutTitle = line.split(':')[1].trim() || workoutTitle;
+                    return;
+                }
+                if (lower.startsWith('alimentazione')) return;
+
+                const cleanLine = line.replace(/^[-•*]\s*/, '');
+
+                // Riconoscimento pasti (Colazione, Pranzo, Cena, Spuntino)
+                const mealMatch = cleanLine.match(/^(Colazione|Pranzo|Cena|Spuntino)\s*:\s*(.+)$/i);
+                if (mealMatch) {
+                    const type = mealMatch[1].charAt(0).toUpperCase() + mealMatch[1].slice(1).toLowerCase();
+                    let rest = mealMatch[2];
+                    let kcal = 500;
+                    const kcalMatch = rest.match(/\((\d+)\s*kcal\)/i) || rest.match(/(\d+)\s*kcal/i);
+                    if (kcalMatch) {
+                        kcal = Number(kcalMatch[1]);
+                        rest = rest.replace(kcalMatch[0], '').trim();
+                    }
+
+                    meals.push({
+                        id: 'ocr-m-' + Date.now() + Math.random(),
+                        type,
+                        name: rest,
+                        kcal,
+                        macros: `${kcal} kcal • Importato da scheda`,
+                        prepTime: '15 min',
+                        completed: false,
+                        ingredients: rest.split(/,| e /i).map(i => i.trim()).filter(Boolean),
+                        steps: [
+                            'Pesa con precisione gli ingredienti estratti dalla tua scheda.',
+                            `Prepara "${rest}" privilegiando cotture semplici (piastra, vapore o forno).`,
+                            'Completa con condimenti a crudo come previsto dal piano.'
+                        ]
+                    });
+                    return;
+                }
+
+                // Riconoscimento esercizi (cerca pattern tipo 4x8, 3x10, 4×12)
+                const exMatch = cleanLine.match(/^(.+?)\s+(\d+\s*[x×]\s*\d+)\s*(.*)$/i);
+                if (exMatch) {
+                    const name = exMatch[1].trim();
+                    const sets = exMatch[2].replace('x', '×') + ' rip';
+                    const load = exMatch[3].trim() || 'Carico personalizzato';
+                    let svgType = 'bench';
+                    if (/squat|press|affond|stacc|gamb/i.test(name)) svgType = 'squat';
+                    else if (/lat|remat|trazion|pulley|schien/i.test(name)) svgType = 'pull';
+                    else if (/alzat|spall|lento|shoulder/i.test(name)) svgType = 'shoulder';
+                    else if (/plank|addom|core/i.test(name)) svgType = 'core';
+
+                    exercises.push({
+                        id: 'ocr-e-' + Date.now() + Math.random(),
+                        name,
+                        sets,
+                        load,
+                        completed: false,
+                        svgType,
+                        steps: [
+                            `Imposta il carico previsto (${load}) e stabilizza la postura prima di partire.`,
+                            `Esegui ${sets} con fase negativa lenta (2-3 secondi) e spinta controllata.`,
+                            'Rispetta il tempo di recupero indicato prima della serie successiva.'
+                        ],
+                        mistake: 'Accorciare il movimento o perdere il controllo posturale nelle ultime ripetizioni.'
+                    });
+                }
+            });
+
+            // Fallback nel caso l'utente scriva testo molto libero
+            if (exercises.length === 0 && meals.length === 0) {
+                exercises.push({
+                    id: 'ocr-fallback-' + Date.now(),
+                    name: text.slice(0, 45),
+                    sets: '3 × 10 rip',
+                    load: 'Da scheda',
+                    completed: false,
+                    svgType: 'bench',
+                    steps: ['Esegui l’esercizio seguendo le indicazioni del tuo preparatore.', 'Mantieni controllo completo in ogni fase.'],
+                    mistake: 'Eseguire le ripetizioni in modo frettoloso.'
+                });
+            }
+
+            return { workoutTitle, exercises, meals };
+        }
+
+        function applyOCRToDay() {
+            if (!lastParsedOCRData) return;
+            const day = weekData[selectedDayIndex];
+            day.workoutTitle = lastParsedOCRData.workoutTitle;
+            if (lastParsedOCRData.exercises.length > 0) {
+                day.exercises = JSON.parse(JSON.stringify(lastParsedOCRData.exercises));
+            }
+            if (lastParsedOCRData.meals.length > 0) {
+                day.meals = JSON.parse(JSON.stringify(lastParsedOCRData.meals));
+            }
+
+            document.getElementById('active-plan-name').textContent = 'Scheda Personale (Importata)';
+            renderWeekSelector();
+            renderDayContent();
+            closePlansModal();
+            showToast(`Scheda importata in ${day.fullName}! ✅`);
+        }
+
+        function applyOCRToWeek() {
+            if (!lastParsedOCRData) return;
+            weekData.forEach((day, idx) => {
+                day.workoutTitle = lastParsedOCRData.workoutTitle;
+                if (lastParsedOCRData.exercises.length > 0) {
+                    day.exercises = JSON.parse(JSON.stringify(lastParsedOCRData.exercises)).map(e => ({ ...e, id: e.id + idx }));
+                }
+                if (lastParsedOCRData.meals.length > 0) {
+                    day.meals = JSON.parse(JSON.stringify(lastParsedOCRData.meals)).map(m => ({ ...m, id: m.id + idx }));
+                }
+            });
+
+            document.getElementById('active-plan-name').textContent = 'Scheda Personale (Tutta la settimana)';
+            activePlanDays = JSON.parse(JSON.stringify(weekData));
+            renderWeekSelector();
+            renderDayContent();
+            closePlansModal();
+            showToast('Scheda importata su tutta la settimana! 🚀');
+        }
+
+        // =========================================================================
+        // CALENDARIO MULTI-SETTIMANA (lunedì-domenica, numerazione ISO) + SELETTORE
+        // =========================================================================
+        const DAY_IDS = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'];
+        const DAY_SHORT = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
+        const DAY_FULL = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'];
+        const MONTH_SHORT = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giu', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
+        const MONTH_FULL = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'];
+
+        function addDays(date, n) {
+            const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+            d.setDate(d.getDate() + n);
+            return d;
+        }
+
+        function mondayOf(date) {
+            const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+            d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+            return d;
+        }
+
+        function weekKey(date) {
+            return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+        }
+
+        // Numero di settimana ISO e anno ISO (il giovedì decide a quale anno appartiene la settimana)
+        function isoWeekInfo(monday) {
+            const thursday = addDays(monday, 3);
+            const year = thursday.getFullYear();
+            const days = Math.round((thursday - new Date(year, 0, 1)) / 86400000);
+            return { year, week: Math.floor(days / 7) + 1 };
+        }
+
+        // Tutti i lunedì delle settimane ISO di un anno (52 o 53)
+        function weeksOfYear(year) {
+            const result = [];
+            let m = mondayOf(new Date(year, 0, 4));
+            while (isoWeekInfo(m).year === year) {
+                result.push(m);
+                m = addDays(m, 7);
+            }
+            return result;
+        }
+
+        function formatRange(monday) {
+            const end = addDays(monday, 6);
+            if (monday.getMonth() === end.getMonth()) {
+                return `${monday.getDate()} – ${end.getDate()} ${MONTH_SHORT[end.getMonth()]}`;
+            }
+            return `${monday.getDate()} ${MONTH_SHORT[monday.getMonth()]} – ${end.getDate()} ${MONTH_SHORT[end.getMonth()]}`;
+        }
+
+        // Aggiorna nomi/date dei 7 giorni in base al lunedì della settimana
+        function relabelWeek(days, monday) {
+            const thisYear = new Date().getFullYear();
+            days.forEach((day, i) => {
+                const date = addDays(monday, i);
+                day.id = DAY_IDS[i];
+                day.shortName = DAY_SHORT[i];
+                day.dayNumber = String(date.getDate()).padStart(2, '0');
+                day.fullName = `${DAY_FULL[i]} ${date.getDate()} ${MONTH_FULL[date.getMonth()]}` +
+                    (date.getFullYear() !== thisYear ? ` ${date.getFullYear()}` : '');
+                day.dateISO = weekKey(date);
+            });
+        }
+
+        // Crea una settimana nuova copiando il piano attivo (tutto da completare)
+        function createWeekDays(monday) {
+            const source = (activePlanDays && activePlanDays.length) ? activePlanDays : professionalPlans[0].days;
+            const stamp = weekKey(monday);
+            const days = [];
+            for (let i = 0; i < 7; i++) {
+                const tpl = JSON.parse(JSON.stringify(source[i % source.length]));
+                tpl.exercises.forEach(e => { e.completed = false; e.id = e.id + '-' + stamp; });
+                tpl.meals.forEach(m => { m.completed = false; m.id = m.id + '-' + stamp; });
+                days.push(tpl);
+            }
+            relabelWeek(days, monday);
+            return days;
+        }
+
+        // Passa a una settimana già presente nel calendario
+        function switchWeek(idx) {
+            selectedWeekIndex = idx;
+            weekData = weeksList[idx].days;
+            const todayKey = weekKey(new Date());
+            const todayIdx = weekData.findIndex(d => d.dateISO === todayKey);
+            selectedDayIndex = todayIdx >= 0 ? todayIdx : 0;
+            renderWeeksBar();
+            renderWeekSelector();
+            renderDayContent();
+        }
+
+        // Va alla settimana del lunedì indicato, creandola se non esiste
+        function goToWeek(monday, silent = false) {
+            const key = weekKey(monday);
+            let idx = weeksList.findIndex(w => w.key === key);
+            let created = false;
+            if (idx === -1) {
+                weeksList.push({ key, monday, days: createWeekDays(monday) });
+                weeksList.sort((a, b) => a.monday - b.monday);
+                idx = weeksList.findIndex(w => w.key === key);
+                created = true;
+            }
+            switchWeek(idx);
+            if (created && !silent) showToast(`Settimana ${formatRange(monday)} aggiunta al calendario 📅`);
+        }
+
+        // Barra orizzontale con le settimane aperte
+        function renderWeeksBar() {
+            const bar = document.getElementById('weeks-bar');
+            const nowMonday = mondayOf(new Date());
+            const nowKey = weekKey(nowMonday);
+            const nowYear = isoWeekInfo(nowMonday).year;
+            bar.innerHTML = '';
+
+            weeksList.forEach((w, idx) => {
+                const info = isoWeekInfo(w.monday);
+                const isSel = idx === selectedWeekIndex;
+                const isNow = w.key === nowKey;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.onclick = () => switchWeek(idx);
+                btn.className = `shrink-0 flex flex-col items-start px-3 py-1.5 rounded-xl border text-left transition-all ${
+                    isSel
+                        ? 'bg-indigo-600 border-indigo-600 text-white shadow-sm'
+                        : 'bg-white border-slate-200 text-slate-600 hover:border-indigo-300'
+                }`;
+                btn.innerHTML = `
+                    <span class="text-[11px] font-extrabold leading-tight flex items-center">
+                        Sett. ${info.week}${info.year !== nowYear ? ' · ' + info.year : ''}
+                        ${isNow ? `<span class="inline-block w-1.5 h-1.5 rounded-full ml-1.5 ${isSel ? 'bg-emerald-300' : 'bg-emerald-500'}"></span>` : ''}
+                    </span>
+                    <span class="text-[10px] font-semibold leading-tight ${isSel ? 'text-indigo-100' : 'text-slate-400'}">${formatRange(w.monday)}</span>
+                `;
+                bar.appendChild(btn);
+            });
+
+            const selBtn = bar.children[selectedWeekIndex];
+            if (selBtn) {
+                bar.scrollTo({ left: selBtn.offsetLeft - (bar.clientWidth - selBtn.offsetWidth) / 2, behavior: 'smooth' });
+            }
+        }
+
+        // ---- Modale selettore settimana / anno ----
+        let pickerYear = new Date().getFullYear();
+
+        function openWeekPicker() {
+            pickerYear = isoWeekInfo(weeksList[selectedWeekIndex].monday).year;
+            const modal = document.getElementById('week-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            renderWeekPicker();
+        }
+
+        function closeWeekPicker() {
+            const modal = document.getElementById('week-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function changePickerYear(delta) {
+            pickerYear += delta;
+            renderWeekPicker();
+        }
+
+        function goToTodayWeek() {
+            closeWeekPicker();
+            goToWeek(mondayOf(new Date()));
+        }
+
+        function renderWeekPicker() {
+            document.getElementById('week-picker-year').textContent = pickerYear;
+            const grid = document.getElementById('week-picker-grid');
+            grid.innerHTML = '';
+
+            const nowKey = weekKey(mondayOf(new Date()));
+            const selKey = weeksList[selectedWeekIndex].key;
+            let selBtn = null;
+            let nowBtn = null;
+
+            weeksOfYear(pickerYear).forEach(m => {
+                const key = weekKey(m);
+                const info = isoWeekInfo(m);
+                const isSel = key === selKey;
+                const isNow = key === nowKey;
+                const exists = weeksList.some(w => w.key === key);
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.onclick = () => { closeWeekPicker(); goToWeek(m); };
+                btn.className = `flex flex-col items-start px-3 py-2.5 rounded-2xl border text-left transition active:scale-95 ${
+                    isSel
+                        ? 'bg-indigo-600 border-indigo-600 text-white shadow-sm'
+                        : isNow
+                            ? 'bg-emerald-50 border-emerald-300 text-slate-800 hover:border-emerald-400'
+                            : exists
+                                ? 'bg-indigo-50 border-indigo-100 text-slate-800 hover:border-indigo-300'
+                                : 'bg-slate-50 border-slate-200 text-slate-800 hover:border-indigo-300'
+                }`;
+                btn.innerHTML = `
+                    <div class="flex items-center justify-between w-full">
+                        <span class="text-xs font-extrabold">Sett. ${info.week}</span>
+                        ${isNow
+                            ? `<span class="text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded ${isSel ? 'bg-emerald-300 text-emerald-900' : 'bg-emerald-200 text-emerald-800'}">Oggi</span>`
+                            : (exists && !isSel ? '<span class="w-1.5 h-1.5 rounded-full bg-indigo-400"></span>' : '')}
+                    </div>
+                    <span class="text-[11px] font-medium mt-0.5 ${isSel ? 'text-indigo-100' : 'text-slate-500'}">${formatRange(m)}</span>
+                `;
+                grid.appendChild(btn);
+                if (isSel) selBtn = btn;
+                if (isNow) nowBtn = btn;
+            });
+
+            const target = selBtn || nowBtn;
+            grid.scrollTop = target ? Math.max(0, target.offsetTop - (grid.clientHeight - target.offsetHeight) / 2) : 0;
+        }
+
+        // =========================================================================
+        // SALVATAGGIO LOCALE (localStorage) + BACKUP IMPORTA / ESPORTA
+        // =========================================================================
+        const STORAGE_KEY = 'fitday-data-v1';
+        let saveWarned = false;
+        let lastSavedAt = null;
+
+        // Fotografia completa dello stato: settimane, completamenti, piano attivo
+        function buildSnapshot() {
+            return {
+                app: 'fitday',
+                version: 1,
+                savedAt: new Date().toISOString(),
+                activePlanName: document.getElementById('active-plan-name').textContent,
+                activePlanDays,
+                weeks: weeksList.map(w => ({ key: w.key, days: w.days }))
+            };
+        }
+
+        function isValidSnapshot(s) {
+            return !!s && s.app === 'fitday' && Array.isArray(s.weeks) && s.weeks.length > 0 &&
+                s.weeks.every(w => w && /^\d{4}-\d{2}-\d{2}$/.test(w.key) && Array.isArray(w.days) && w.days.length === 7 &&
+                    w.days.every(d => d && Array.isArray(d.exercises) && Array.isArray(d.meals)));
+        }
+
+        function applySnapshot(s) {
+            weeksList = s.weeks.map(w => {
+                const [y, m, d] = w.key.split('-').map(Number);
+                return { key: w.key, monday: new Date(y, m - 1, d), days: w.days };
+            }).sort((a, b) => a.monday - b.monday);
+            if (Array.isArray(s.activePlanDays) && s.activePlanDays.length) activePlanDays = s.activePlanDays;
+            if (s.activePlanName) document.getElementById('active-plan-name').textContent = s.activePlanName;
+        }
+
+        function saveState() {
+            if (!weeksList.length) return false;
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(buildSnapshot()));
+                lastSavedAt = new Date();
+                return true;
+            } catch (e) {
+                if (!saveWarned) {
+                    saveWarned = true;
+                    showToast('⚠️ Impossibile salvare su questo dispositivo: esporta un backup');
+                }
+                return false;
+            }
+        }
+
+        function loadSavedState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return false;
+                const snap = JSON.parse(raw);
+                if (!isValidSnapshot(snap)) return false;
+                applySnapshot(snap);
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        // Salvataggio extra quando l'app va in background / viene chiusa
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'hidden') saveState();
+        });
+        window.addEventListener('pagehide', saveState);
+
+        // ---- Modale backup ----
+        function openBackupModal() {
+            const time = lastSavedAt ? lastSavedAt.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : '—';
+            document.getElementById('backup-status').textContent =
+                `${weeksList.length} ${weeksList.length === 1 ? 'settimana salvata' : 'settimane salvate'} • ultimo salvataggio ${time}`;
+            const modal = document.getElementById('backup-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeBackupModal() {
+            const modal = document.getElementById('backup-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        async function exportBackup() {
+            saveState();
+            const json = JSON.stringify(buildSnapshot(), null, 2);
+            const name = `fitday-backup-${weekKey(new Date())}.json`;
+            try {
+                const file = new File([json], name, { type: 'application/json' });
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    await navigator.share({ files: [file], title: 'Backup FitDay' });
+                    showToast('Backup pronto ✅');
+                    return;
+                }
+            } catch (e) {
+                if (e && e.name === 'AbortError') return; // l'utente ha chiuso il menu di condivisione
+            }
+            // Alternativa: download classico
+            const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = name;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 2000);
+            showToast('Backup scaricato ✅');
+        }
+
+        async function copyBackup() {
+            saveState();
+            const json = JSON.stringify(buildSnapshot());
+            try {
+                await navigator.clipboard.writeText(json);
+                showToast('Backup copiato negli appunti 📋');
+            } catch (e) {
+                const ta = document.getElementById('backup-paste');
+                ta.value = json;
+                ta.focus();
+                ta.select();
+                showToast('Testo selezionato: copialo a mano');
+            }
+        }
+
+        function importBackupFile(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => importBackupText(String(reader.result));
+            reader.onerror = () => showToast('Impossibile leggere il file');
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        function importBackupPasted() {
+            const text = document.getElementById('backup-paste').value.trim();
+            if (!text) { showToast('Incolla prima il testo del backup'); return; }
+            importBackupText(text);
+        }
+
+        function importBackupText(text) {
+            let snap;
+            try { snap = JSON.parse(text); } catch (e) { showToast('Testo non valido: non è un backup FitDay'); return; }
+            if (!isValidSnapshot(snap)) { showToast('Questo non è un backup FitDay valido'); return; }
+            if (!confirm(`Sostituire i dati attuali con il backup (${snap.weeks.length} settimane)?`)) return;
+            applySnapshot(snap);
+            document.getElementById('backup-paste').value = '';
+            closeBackupModal();
+            goToWeek(mondayOf(new Date()), true);
+            showToast('Backup ripristinato ✅');
+        }
+
+        function resetAllData() {
+            if (!confirm('Cancellare tutti i dati salvati su questo dispositivo? L’operazione non si può annullare.')) return;
+            try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+            location.reload();
+        }
+
+        // Icona per la schermata Home di iOS (PNG generato al volo, nessun file esterno)
+        function setupAppleIcon() {
+            try {
+                const c = document.createElement('canvas');
+                c.width = c.height = 180;
+                const g = c.getContext('2d');
+                const grad = g.createLinearGradient(0, 0, 180, 180);
+                grad.addColorStop(0, '#6366F1');
+                grad.addColorStop(1, '#10B981');
+                g.fillStyle = grad;
+                g.fillRect(0, 0, 180, 180);
+                g.fillStyle = '#FFFFFF';
+                g.font = '800 104px Inter, system-ui, sans-serif';
+                g.textAlign = 'center';
+                g.textBaseline = 'middle';
+                g.fillText('F', 90, 98);
+                const link = document.createElement('link');
+                link.rel = 'apple-touch-icon';
+                link.href = c.toDataURL('image/png');
+                document.head.appendChild(link);
+            } catch (e) {}
+        }
+
+        // Toast notifiche
+        let toastTimeout;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = message;
+            toast.classList.remove('opacity-0');
+            toast.classList.add('opacity-100');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0');
+            }, 2400);
+        }
+
+        // Avvio iniziale
+        window.onload = initApp;
+    </script>
+</body>
+</html>
