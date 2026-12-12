@@ -442,11 +442,11 @@
                     <input type="file" id="ocr-file-input" accept="image/*,.pdf,.txt" class="hidden" onchange="handleFileUpload(event)">
                     
                     <!-- Animazione Laser durante scansione -->
-                    <div id="scan-overlay" class="hidden absolute inset-0 bg-slate-900/80 backdrop-blur-xs z-10 flex flex-col items-center justify-center text-white p-4">
+                    <div id="scan-overlay" onclick="event.stopPropagation()" class="hidden absolute inset-0 bg-slate-900/80 backdrop-blur-xs z-10 flex flex-col items-center justify-center text-white p-4">
                         <div class="absolute left-0 right-0 h-1 bg-gradient-to-r from-transparent via-emerald-400 to-transparent shadow-[0_0_12px_#34d399] scan-line"></div>
                         <div class="w-10 h-10 rounded-full border-2 border-emerald-400 border-t-transparent animate-spin mb-2.5"></div>
-                        <p class="text-xs font-bold tracking-wide text-emerald-300">Analisi AI & OCR in corso...</p>
-                        <p class="text-[11px] text-slate-300 mt-0.5">Riconoscimento esercizi, grammature e guide</p>
+                        <p id="scan-status" class="text-xs font-bold tracking-wide text-emerald-300 text-center">Lettura del documento…</p>
+                        <p id="scan-substatus" class="text-[11px] text-slate-300 mt-0.5 text-center">Riconoscimento esercizi, grammature e guide</p>
                     </div>
 
                     <div class="w-11 h-11 rounded-2xl bg-white text-indigo-600 shadow-xs mx-auto flex items-center justify-center mb-2">
@@ -456,7 +456,7 @@
                         </svg>
                     </div>
                     <p class="text-xs font-bold text-slate-800" id="upload-filename-label">Scatta foto al foglio o carica PDF / Immagine</p>
-                    <p class="text-[11px] text-slate-500 mt-0.5">Supporta JPG, PNG, PDF o appunti del tuo coach</p>
+                    <p class="text-[11px] text-slate-500 mt-0.5">Foto (JPG, PNG), PDF o file .txt • per foto e PDF scansionati serve internet</p>
                 </div>
 
                 <!-- Oppure Testo / Foglio di esempio -->
@@ -471,7 +471,7 @@
                 </div>
 
                 <!-- Bottone Analizza -->
-                <button type="button" onclick="runSimulatedOCR()" class="w-full bg-slate-900 hover:bg-slate-800 active:scale-98 text-white font-bold text-xs py-3.5 rounded-2xl shadow-sm transition flex items-center justify-center gap-2">
+                <button type="button" onclick="analyzeSheetText()" class="w-full bg-slate-900 hover:bg-slate-800 active:scale-98 text-white font-bold text-xs py-3.5 rounded-2xl shadow-sm transition flex items-center justify-center gap-2">
                     <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z"/>
                     </svg>
@@ -2079,14 +2079,6 @@
             showToast(`Piano "${chosen.title}" applicato a tutta la settimana! 🎉`);
         }
 
-        // Gestione caricamento file immagine/PDF per simulazione OCR
-        function handleFileUpload(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            document.getElementById('upload-filename-label').textContent = `📄 File caricato: ${file.name}`;
-            loadSampleSheetText();
-            runSimulatedOCR();
-        }
 
         // Carica testo di esempio realistico di una scheda scritta da un coach
         function loadSampleSheetText() {
@@ -2102,77 +2094,253 @@ ALIMENTAZIONE GIORNALIERA:
             document.getElementById('ocr-raw-text').value = sample;
         }
 
-        // Simula l'analisi AI/OCR con overlay laser e riconoscimento intelligente
-        function runSimulatedOCR() {
-            const rawText = document.getElementById('ocr-raw-text').value.trim();
-            if (!rawText) {
-                showToast('Carica un file o clicca su "Carica foglio di esempio" prima!');
-                return;
+
+
+        // =========================================================================
+        // IMPORTAZIONE SCHEDA DA FILE: .TXT / PDF / FOTO (lettura reale nel browser)
+        // =========================================================================
+        // I motori di lettura si scaricano solo al primo utilizzo (serve connessione internet)
+        const TESSERACT_SRC = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+        const PDFJS_SRC = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js';
+        const PDFJS_WORKER_SRC = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+        const scriptPromises = {};
+
+        function loadScript(src) {
+            if (!scriptPromises[src]) {
+                scriptPromises[src] = new Promise((resolve, reject) => {
+                    const s = document.createElement('script');
+                    s.src = src;
+                    s.onload = resolve;
+                    s.onerror = () => {
+                        delete scriptPromises[src];
+                        reject(new Error('Motore di lettura non raggiungibile: controlla la connessione'));
+                    };
+                    document.head.appendChild(s);
+                });
             }
-
-            const overlay = document.getElementById('scan-overlay');
-            overlay.classList.remove('hidden');
-
-            setTimeout(() => {
-                overlay.classList.add('hidden');
-                const parsed = parseRawFitnessText(rawText);
-                lastParsedOCRData = parsed;
-
-                const previewBox = document.getElementById('ocr-preview-box');
-                const previewList = document.getElementById('ocr-preview-list');
-                const statsBadge = document.getElementById('ocr-stats-badge');
-
-                statsBadge.textContent = `${parsed.exercises.length} esercizi • ${parsed.meals.length} pasti`;
-
-                const exHtml = parsed.exercises.map(ex => `
-                    <div class="flex items-center justify-between bg-white px-2.5 py-1.5 rounded-lg border border-emerald-100">
-                        <span class="font-semibold text-slate-800 truncate">🏋️ ${ex.name}</span>
-                        <span class="text-[10px] font-bold text-indigo-600 shrink-0 ml-2">${ex.sets} • Guida abbinata</span>
-                    </div>
-                `).join('');
-
-                const mealsHtml = parsed.meals.map(m => `
-                    <div class="flex items-center justify-between bg-white px-2.5 py-1.5 rounded-lg border border-emerald-100">
-                        <span class="font-semibold text-slate-800 truncate">🥗 ${m.type}: ${m.name}</span>
-                        <span class="text-[10px] font-bold text-emerald-700 shrink-0 ml-2">${m.kcal} kcal • Ricetta</span>
-                    </div>
-                `).join('');
-
-                previewList.innerHTML = exHtml + mealsHtml;
-                previewBox.classList.remove('hidden');
-                showToast('Scheda riconosciuta e collegata alle guide!');
-            }, 1300);
+            return scriptPromises[src];
         }
 
-        // Parser intelligente che trasforma righe di testo grezzo in oggetti strutturati con guide
+        function escapeHTML(s) {
+            return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        function setScanStatus(title, sub) {
+            if (title !== undefined) document.getElementById('scan-status').textContent = title;
+            if (sub !== undefined) document.getElementById('scan-substatus').textContent = sub;
+        }
+
+        function showScanOverlay(show, title, sub) {
+            document.getElementById('scan-overlay').classList.toggle('hidden', !show);
+            if (show) setScanStatus(title, sub);
+        }
+
+        function readFileAsText(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(String(reader.result));
+                reader.onerror = () => reject(new Error('Impossibile leggere il file'));
+                reader.readAsText(file);
+            });
+        }
+
+        function fileToImage(file) {
+            return new Promise((resolve, reject) => {
+                const url = URL.createObjectURL(file);
+                const img = new Image();
+                img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+                img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Immagine non leggibile: prova con JPG o PNG')); };
+                img.src = url;
+            });
+        }
+
+        // Riduce le foto grandi (es. 12 MP dell'iPhone) e aumenta il contrasto: OCR più veloce e preciso
+        async function prepareImageForOCR(file) {
+            const img = await fileToImage(file);
+            const MAX = 2200;
+            const scale = Math.min(1, MAX / Math.max(img.naturalWidth, img.naturalHeight));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+            canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+            const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            const data = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const px = data.data;
+            for (let i = 0; i < px.length; i += 4) {
+                const g = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+                const v = Math.max(0, Math.min(255, (g - 128) * 1.25 + 128));
+                px[i] = px[i + 1] = px[i + 2] = v;
+            }
+            ctx.putImageData(data, 0, 0);
+            return canvas;
+        }
+
+        // OCR vero (Tesseract.js, lingua italiana) su un canvas
+        async function ocrSource(source) {
+            setScanStatus('Caricamento motore OCR…', 'La prima volta scarica la lingua italiana (qualche MB)');
+            await loadScript(TESSERACT_SRC);
+            const result = await Tesseract.recognize(source, 'ita', {
+                logger: m => {
+                    if (m.status === 'recognizing text') {
+                        setScanStatus(`Lettura del testo… ${Math.round((m.progress || 0) * 100)}%`, 'Riconoscimento di esercizi e pasti');
+                    } else if (/loading|initializ/i.test(m.status || '')) {
+                        setScanStatus('Preparazione motore OCR…', 'La prima volta può richiedere qualche secondo');
+                    }
+                }
+            });
+            return (result && result.data && result.data.text) || '';
+        }
+
+        // Ricostruisce le righe di una pagina PDF raggruppando i frammenti per altezza
+        function pdfItemsToText(items) {
+            const rows = [];
+            items.forEach(it => {
+                if (!it.str || !it.str.trim()) return;
+                const x = it.transform[4], y = it.transform[5];
+                let row = rows.find(r => Math.abs(r.y - y) < 3);
+                if (!row) { row = { y, parts: [] }; rows.push(row); }
+                row.parts.push({ x, s: it.str });
+            });
+            rows.sort((a, b) => b.y - a.y);
+            return rows.map(r => r.parts.sort((a, b) => a.x - b.x).map(p => p.s).join(' ').replace(/\s+/g, ' ').trim()).join('\n');
+        }
+
+        async function extractTextFromPDF(file) {
+            setScanStatus('Apertura del PDF…', 'Caricamento lettore PDF');
+            await loadScript(PDFJS_SRC);
+            pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER_SRC;
+            const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+            const pages = Math.min(pdf.numPages, 6);
+
+            // 1) PDF con testo vero: lo si legge direttamente
+            let text = '';
+            for (let i = 1; i <= pages; i++) {
+                const page = await pdf.getPage(i);
+                const content = await page.getTextContent();
+                text += pdfItemsToText(content.items) + '\n';
+            }
+            if (text.replace(/\s/g, '').length >= 30) return text;
+
+            // 2) PDF scansionato (solo immagini): si disegna ogni pagina e si fa OCR
+            let ocrText = '';
+            for (let i = 1; i <= pages; i++) {
+                setScanStatus(`Pagina ${i} di ${pages}…`, 'PDF scansionato: lettura con OCR');
+                const page = await pdf.getPage(i);
+                const viewport = page.getViewport({ scale: 2 });
+                const canvas = document.createElement('canvas');
+                canvas.width = viewport.width;
+                canvas.height = viewport.height;
+                await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+                ocrText += (await ocrSource(canvas)) + '\n';
+            }
+            return ocrText;
+        }
+
+        // Caricamento di un file: legge davvero il contenuto, lo mette nella casella di testo e lo analizza
+        async function handleFileUpload(event) {
+            const file = event.target.files[0];
+            event.target.value = ''; // permette di scegliere di nuovo lo stesso file
+            if (!file) return;
+            document.getElementById('upload-filename-label').textContent = `📄 ${file.name}`;
+            document.getElementById('ocr-preview-box').classList.add('hidden');
+            lastParsedOCRData = null;
+            showScanOverlay(true, 'Lettura del file…', '');
+            try {
+                const name = file.name.toLowerCase();
+                let text;
+                if (file.type.startsWith('text/') || /\.(txt|md|csv)$/.test(name)) {
+                    text = await readFileAsText(file);
+                } else if (file.type === 'application/pdf' || name.endsWith('.pdf')) {
+                    text = await extractTextFromPDF(file);
+                } else if (file.type.startsWith('image/') || /\.(jpe?g|png|webp|bmp|gif|heic|heif)$/.test(name)) {
+                    text = await ocrSource(await prepareImageForOCR(file));
+                } else {
+                    throw new Error('Formato non supportato: usa una foto, un PDF o un file .txt');
+                }
+                text = (text || '').trim();
+                if (!text) throw new Error('Non sono riuscito a leggere testo da questo file');
+                document.getElementById('ocr-raw-text').value = text;
+                showScanOverlay(false);
+                analyzeSheetText();
+            } catch (err) {
+                showScanOverlay(false);
+                showToast('⚠️ ' + ((err && err.message) || 'Lettura non riuscita'));
+            }
+        }
+
+        // Analizza il testo nella casella (incollato, letto da file o corretto a mano)
+        function analyzeSheetText() {
+            const rawText = document.getElementById('ocr-raw-text').value.trim();
+            const previewBox = document.getElementById('ocr-preview-box');
+            if (!rawText) {
+                showToast('Carica un file, incolla il testo o usa il foglio di esempio');
+                return;
+            }
+            const parsed = parseRawFitnessText(rawText);
+            if (!parsed.exercises.length && !parsed.meals.length) {
+                lastParsedOCRData = null;
+                previewBox.classList.add('hidden');
+                showToast('Nessun esercizio o pasto riconosciuto: correggi il testo e riprova');
+                return;
+            }
+            lastParsedOCRData = parsed;
+
+            document.getElementById('ocr-stats-badge').textContent = `${parsed.exercises.length} esercizi • ${parsed.meals.length} pasti`;
+            const exHtml = parsed.exercises.map(ex => `
+                <div class="flex items-center justify-between bg-white px-2.5 py-1.5 rounded-lg border border-emerald-100">
+                    <span class="font-semibold text-slate-800 truncate">🏋️ ${escapeHTML(ex.name)}</span>
+                    <span class="text-[10px] font-bold text-indigo-600 shrink-0 ml-2">${escapeHTML(ex.sets)} • ${escapeHTML(ex.load)}</span>
+                </div>
+            `).join('');
+            const mealsHtml = parsed.meals.map(m => `
+                <div class="flex items-center justify-between bg-white px-2.5 py-1.5 rounded-lg border border-emerald-100">
+                    <span class="font-semibold text-slate-800 truncate">🥗 ${escapeHTML(m.type)}: ${escapeHTML(m.name)}</span>
+                    <span class="text-[10px] font-bold text-emerald-700 shrink-0 ml-2">${m.kcal} kcal</span>
+                </div>
+            `).join('');
+            let skippedHtml = '';
+            if (parsed.skipped.length) {
+                const n = parsed.skipped.length;
+                const sample = parsed.skipped.slice(0, 3).map(l => `“${escapeHTML(l.length > 40 ? l.slice(0, 40) + '…' : l)}”`).join(', ');
+                skippedHtml = `<div class="bg-amber-50 border border-amber-200 text-amber-800 rounded-lg px-2.5 py-1.5 text-[11px] leading-snug">⚠️ ${n} ${n === 1 ? 'riga non riconosciuta' : 'righe non riconosciute'}: ${sample}. Correggi il testo sopra e premi di nuovo Analizza.</div>`;
+            }
+            document.getElementById('ocr-preview-list').innerHTML = exHtml + mealsHtml + skippedHtml;
+            previewBox.classList.remove('hidden');
+            showToast('Scheda riconosciuta e collegata alle guide!');
+        }
+
+        // Trasforma righe di testo (anche con piccoli errori di OCR) in esercizi e pasti strutturati
         function parseRawFitnessText(text) {
-            const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+            const lines = text.replace(/ /g, ' ').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
             let workoutTitle = 'Scheda Personalizzata Importata';
             const exercises = [];
             const meals = [];
+            const skipped = [];
 
-            lines.forEach(line => {
-                const lower = line.toLowerCase();
-                if (lower.startsWith('allenamento:')) {
-                    workoutTitle = line.split(':')[1].trim() || workoutTitle;
+            lines.forEach(raw => {
+                // Via i punti elenco (anche quelli letti male dall'OCR) e gli spazi doppi; × diventa x
+                const line = raw.replace(/^[\-–—•*·●○▪■□◦>»«°©®~|]+\s*/, '').replace(/^[eo]\s+(?=[A-ZÀ-Ý])/, '').replace(/[×✕✖]/g, 'x').replace(/\s{2,}/g, ' ').trim();
+                if (!line) return;
+
+                const title = line.match(/^allenamento\b\s*[:\-–—]?\s*(.*)$/i);
+                if (title) {
+                    if (title[1].trim()) workoutTitle = title[1].trim();
                     return;
                 }
-                if (lower.startsWith('alimentazione')) return;
+                if (/^(alimentazione|dieta|piano alimentare|schema alimentare)\b/i.test(line)) return;
 
-                const cleanLine = line.replace(/^[-•*]\s*/, '');
-
-                // Riconoscimento pasti (Colazione, Pranzo, Cena, Spuntino)
-                const mealMatch = cleanLine.match(/^(Colazione|Pranzo|Cena|Spuntino)\s*:\s*(.+)$/i);
+                // Pasti (Colazione, Pranzo, Cena, Spuntino/Merenda/Snack)
+                const mealMatch = line.match(/^(Colazione|Pranzo|Cena|Spuntino|Merenda|Snack)\b\s*[:\-–—]?\s*(.+)$/i);
                 if (mealMatch) {
-                    const type = mealMatch[1].charAt(0).toUpperCase() + mealMatch[1].slice(1).toLowerCase();
+                    const word = mealMatch[1].toLowerCase();
+                    const type = /^(merenda|snack)$/.test(word) ? 'Spuntino' : word.charAt(0).toUpperCase() + word.slice(1);
                     let rest = mealMatch[2];
                     let kcal = 500;
-                    const kcalMatch = rest.match(/\((\d+)\s*kcal\)/i) || rest.match(/(\d+)\s*kcal/i);
+                    const kcalMatch = rest.match(/\(?\s*(\d[\d.]*)\s*kcal\s*\)?/i);
                     if (kcalMatch) {
-                        kcal = Number(kcalMatch[1]);
+                        kcal = Number(kcalMatch[1].replace(/\./g, '')) || 500;
                         rest = rest.replace(kcalMatch[0], '').trim();
                     }
-
                     meals.push({
                         id: 'ocr-m-' + Date.now() + Math.random(),
                         type,
@@ -2191,12 +2359,21 @@ ALIMENTAZIONE GIORNALIERA:
                     return;
                 }
 
-                // Riconoscimento esercizi (cerca pattern tipo 4x8, 3x10, 4×12)
-                const exMatch = cleanLine.match(/^(.+?)\s+(\d+\s*[x×]\s*\d+)\s*(.*)$/i);
+                // Esercizi: nome + serie x ripetizioni (es. 4x8, 3 x 10, 3x10-12) + carico e recupero
+                const exMatch = line.match(/^(.+?)\s+(\d+)\s*x\s*(\d+(?:\s*[-–\/]\s*\d+)?)\s*(.*)$/i);
                 if (exMatch) {
                     const name = exMatch[1].trim();
-                    const sets = exMatch[2].replace('x', '×') + ' rip';
-                    const load = exMatch[3].trim() || 'Carico personalizzato';
+                    const sets = `${exMatch[2]} × ${exMatch[3].replace(/\s+/g, '')} rip`;
+                    const rest = exMatch[4].trim();
+                    const kg = rest.match(/(\d+(?:[.,]\d+)?)\s*kg/i);
+                    const recMin = rest.match(/rec\w*\.?\s*[:\-]?\s*(\d+)\s*(?:min|')/i);
+                    const recSec = rest.match(/rec\w*\.?\s*[:\-]?\s*(\d+)\s*(?:s\b|sec|")?/i);
+                    const parts = [];
+                    if (kg) parts.push(`${kg[1]} kg`);
+                    if (recMin) parts.push(`${recMin[1]} min rec`);
+                    else if (recSec) parts.push(`${recSec[1]}s rec`);
+                    const load = parts.length ? parts.join(' • ') : (rest || 'Carico personalizzato');
+
                     let svgType = 'bench';
                     if (/squat|press|affond|stacc|gamb/i.test(name)) svgType = 'squat';
                     else if (/lat|remat|trazion|pulley|schien/i.test(name)) svgType = 'pull';
@@ -2217,24 +2394,14 @@ ALIMENTAZIONE GIORNALIERA:
                         ],
                         mistake: 'Accorciare il movimento o perdere il controllo posturale nelle ultime ripetizioni.'
                     });
+                    return;
                 }
+
+                // Righe troppo corte sono quasi sempre rumore dell'OCR: le ignoriamo in silenzio
+                if (line.length > 3) skipped.push(line);
             });
 
-            // Fallback nel caso l'utente scriva testo molto libero
-            if (exercises.length === 0 && meals.length === 0) {
-                exercises.push({
-                    id: 'ocr-fallback-' + Date.now(),
-                    name: text.slice(0, 45),
-                    sets: '3 × 10 rip',
-                    load: 'Da scheda',
-                    completed: false,
-                    svgType: 'bench',
-                    steps: ['Esegui l’esercizio seguendo le indicazioni del tuo preparatore.', 'Mantieni controllo completo in ogni fase.'],
-                    mistake: 'Eseguire le ripetizioni in modo frettoloso.'
-                });
-            }
-
-            return { workoutTitle, exercises, meals };
+            return { workoutTitle, exercises, meals, skipped };
         }
 
         function applyOCRToDay() {
