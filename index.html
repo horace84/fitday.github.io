@@ -418,7 +418,7 @@
             </div>
 
             <!-- Switch Tab: Professionisti vs Scansiona/Carica -->
-            <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1.5 rounded-2xl mb-5">
+            <div id="plans-tabbar" class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1.5 rounded-2xl mb-5">
                 <button type="button" id="tab-plan-pros" onclick="switchPlansTab('pros')" class="py-2.5 px-2 text-xs font-bold rounded-xl bg-white text-indigo-600 shadow-xs transition flex items-center justify-center gap-1.5">
                     <span>🏅</span>
                     <span>Piani Professionisti</span>
@@ -434,9 +434,42 @@
                 <!-- Generato dinamicamente via JS -->
             </div>
 
+            <!-- PASSO 2: ASSOCIA OGNI RIGA RICONOSCIUTA A UN GIORNO -->
+            <div id="panel-plan-review" class="hidden space-y-3.5">
+                <div class="flex items-center justify-between gap-2">
+                    <button type="button" onclick="hideReview()" class="text-xs font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 active:scale-95 px-3 py-2 rounded-xl transition">← Indietro</button>
+                    <span class="text-[11px] font-bold text-slate-500 bg-slate-100 px-2.5 py-1.5 rounded-lg" id="review-week-label">Settimana</span>
+                </div>
+                <div>
+                    <h4 class="text-base font-extrabold text-slate-900">Associa ai giorni</h4>
+                    <p class="text-xs text-slate-500 mt-0.5 leading-relaxed">Scegli il giorno per ogni riga: più righe possono andare nello stesso giorno. Le righe senza giorno non vengono importate.</p>
+                </div>
+                <div id="review-list" class="space-y-2 max-h-[40vh] overflow-y-auto pr-1"></div>
+                <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-3">
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Se il giorno ha già dei contenuti</p>
+                    <div class="grid grid-cols-2 gap-1 bg-slate-200/60 p-1 rounded-xl">
+                        <button type="button" id="mode-btn-replace" onclick="setReviewMode('replace')" class="py-2 text-xs font-bold rounded-lg transition">Sostituisci</button>
+                        <button type="button" id="mode-btn-append" onclick="setReviewMode('append')" class="py-2 text-xs font-bold rounded-lg transition">Aggiungi</button>
+                    </div>
+                    <p id="review-mode-note" class="text-[11px] text-slate-500 mt-2 leading-snug"></p>
+                </div>
+                <button type="button" id="review-save" onclick="saveImport()" class="w-full text-white font-bold text-sm py-3.5 rounded-2xl shadow-sm transition">Salva e chiudi</button>
+            </div>
+
             <!-- TAB 2: SCANSIONA O CARICA FILE / TESTO (OCR + AI) -->
             <div id="panel-plan-scan" class="hidden space-y-4">
                 
+                <!-- Tipo di scheda da importare -->
+                <div>
+                    <p class="text-xs font-bold text-slate-700 mb-1.5">Cosa stai caricando?</p>
+                    <div class="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-2xl">
+                        <button type="button" id="kind-btn-workout" onclick="setImportKind('workout')">🏋️ Allenamento</button>
+                        <button type="button" id="kind-btn-diet" onclick="setImportKind('diet')">🥗 Dieta</button>
+                        <button type="button" id="kind-btn-both" onclick="setImportKind('both')">Entrambi</button>
+                    </div>
+                    <p class="text-[11px] text-slate-400 mt-1.5 leading-snug" id="kind-hint"></p>
+                </div>
+
                 <!-- Area Upload Foto / PDF -->
                 <div class="relative border-2 border-dashed border-indigo-200 hover:border-indigo-400 bg-indigo-50/40 rounded-2xl p-4 text-center transition cursor-pointer overflow-hidden" onclick="document.getElementById('ocr-file-input').click()">
                     <input type="file" id="ocr-file-input" accept="image/*,.pdf,.txt" class="hidden" onchange="handleFileUpload(event)">
@@ -478,26 +511,6 @@
                     <span>Analizza e Struttura nel Calendario</span>
                 </button>
 
-                <!-- Risultato Anteprima Estratta -->
-                <div id="ocr-preview-box" class="hidden bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 space-y-3">
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs font-extrabold text-emerald-900 flex items-center gap-1.5">
-                            <span>✅</span> Riconoscimento completato
-                        </span>
-                        <span class="text-[10px] font-bold bg-emerald-200/70 text-emerald-800 px-2 py-0.5 rounded-md" id="ocr-stats-badge">4 esercizi • 3 pasti</span>
-                    </div>
-                    <div id="ocr-preview-list" class="space-y-1.5 text-xs text-slate-700 max-h-40 overflow-y-auto pr-1">
-                        <!-- Elementi riconosciuti -->
-                    </div>
-                    <div class="grid grid-cols-2 gap-2 pt-1">
-                        <button type="button" onclick="applyOCRToDay()" class="bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 font-bold text-[11px] py-2.5 rounded-xl transition">
-                            Applica al giorno attivo
-                        </button>
-                        <button type="button" onclick="applyOCRToWeek()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] py-2.5 rounded-xl shadow-xs transition">
-                            Applica a tutta la settimana
-                        </button>
-                    </div>
-                </div>
 
             </div>
         </div>
@@ -2005,6 +2018,7 @@
         }
 
         function closePlansModal() {
+            hideReview();
             const modal = document.getElementById('plans-modal');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
@@ -2242,7 +2256,6 @@ ALIMENTAZIONE GIORNALIERA:
             event.target.value = ''; // permette di scegliere di nuovo lo stesso file
             if (!file) return;
             document.getElementById('upload-filename-label').textContent = `📄 ${file.name}`;
-            document.getElementById('ocr-preview-box').classList.add('hidden');
             lastParsedOCRData = null;
             showScanOverlay(true, 'Lettura del file…', '');
             try {
@@ -2268,45 +2281,215 @@ ALIMENTAZIONE GIORNALIERA:
             }
         }
 
-        // Analizza il testo nella casella (incollato, letto da file o corretto a mano)
-        function analyzeSheetText() {
-            const rawText = document.getElementById('ocr-raw-text').value.trim();
-            const previewBox = document.getElementById('ocr-preview-box');
-            if (!rawText) {
-                showToast('Carica un file, incolla il testo o usa il foglio di esempio');
-                return;
-            }
-            const parsed = parseRawFitnessText(rawText);
-            if (!parsed.exercises.length && !parsed.meals.length) {
-                lastParsedOCRData = null;
-                previewBox.classList.add('hidden');
-                showToast('Nessun esercizio o pasto riconosciuto: correggi il testo e riprova');
-                return;
-            }
-            lastParsedOCRData = parsed;
 
-            document.getElementById('ocr-stats-badge').textContent = `${parsed.exercises.length} esercizi • ${parsed.meals.length} pasti`;
-            const exHtml = parsed.exercises.map(ex => `
-                <div class="flex items-center justify-between bg-white px-2.5 py-1.5 rounded-lg border border-emerald-100">
-                    <span class="font-semibold text-slate-800 truncate">🏋️ ${escapeHTML(ex.name)}</span>
-                    <span class="text-[10px] font-bold text-indigo-600 shrink-0 ml-2">${escapeHTML(ex.sets)} • ${escapeHTML(ex.load)}</span>
-                </div>
-            `).join('');
-            const mealsHtml = parsed.meals.map(m => `
-                <div class="flex items-center justify-between bg-white px-2.5 py-1.5 rounded-lg border border-emerald-100">
-                    <span class="font-semibold text-slate-800 truncate">🥗 ${escapeHTML(m.type)}: ${escapeHTML(m.name)}</span>
-                    <span class="text-[10px] font-bold text-emerald-700 shrink-0 ml-2">${m.kcal} kcal</span>
-                </div>
-            `).join('');
-            let skippedHtml = '';
-            if (parsed.skipped.length) {
-                const n = parsed.skipped.length;
-                const sample = parsed.skipped.slice(0, 3).map(l => `“${escapeHTML(l.length > 40 ? l.slice(0, 40) + '…' : l)}”`).join(', ');
-                skippedHtml = `<div class="bg-amber-50 border border-amber-200 text-amber-800 rounded-lg px-2.5 py-1.5 text-[11px] leading-snug">⚠️ ${n} ${n === 1 ? 'riga non riconosciuta' : 'righe non riconosciute'}: ${sample}. Correggi il testo sopra e premi di nuovo Analizza.</div>`;
+
+        // ============ Importazione: tipo scheda + assegnazione righe ai giorni ============
+        let importKind = 'both';
+        document.addEventListener('DOMContentLoaded', () => setImportKind('both'));
+        let reviewItems = [];
+        let reviewMeta = { title: '', dayTitles: {}, skipped: [] };
+        let reviewMode = 'replace';
+
+        const KIND_HINTS = {
+            workout: 'Verranno riconosciuti solo gli esercizi (es. Squat 4x8 70 kg rec 90s).',
+            diet: 'Verranno riconosciuti solo i pasti (es. Pranzo: riso e pollo 650 kcal).',
+            both: 'Vengono riconosciuti sia esercizi sia pasti.'
+        };
+
+        function setImportKind(kind) {
+            importKind = kind;
+            ['workout', 'diet', 'both'].forEach(k => {
+                const b = document.getElementById('kind-btn-' + k);
+                if (!b) return;
+                b.className = 'py-2.5 px-1 text-xs font-bold rounded-xl transition ' +
+                    (k === kind ? 'bg-white text-indigo-600 shadow-xs' : 'text-slate-500 hover:text-slate-800');
+            });
+            setText('kind-hint', KIND_HINTS[kind]);
+        }
+
+        function analyzeSheetText() {
+            const text = document.getElementById('ocr-raw-text').value;
+            if (!text.trim()) { showToast('Carica un file o incolla del testo prima'); return; }
+            const parsed = parseRawFitnessText(text);
+            let ex = parsed.exercises, ml = parsed.meals;
+
+            if (importKind === 'workout') {
+                if (!ex.length && ml.length) { setImportKind('diet'); showToast('Sembra una dieta: ho cambiato il tipo'); }
+                else ml = [];
+            } else if (importKind === 'diet') {
+                if (!ml.length && ex.length) { setImportKind('workout'); showToast('Sembra un allenamento: ho cambiato il tipo'); }
+                else ex = [];
             }
-            document.getElementById('ocr-preview-list').innerHTML = exHtml + mealsHtml + skippedHtml;
-            previewBox.classList.remove('hidden');
-            showToast('Scheda riconosciuta e collegata alle guide!');
+            if (importKind === 'workout') ml = [];
+            if (importKind === 'diet') ex = [];
+
+            if (!ex.length && !ml.length) {
+                showToast('Nessun esercizio o pasto riconosciuto. Controlla il testo.');
+                return;
+            }
+            reviewItems = [
+                ...ex.map(d => ({ kind: 'exercise', data: d, day: d.dayHint != null ? String(d.dayHint) : '' })),
+                ...ml.map(d => ({ kind: 'meal', data: d, day: d.dayHint != null ? String(d.dayHint) : '' }))
+            ];
+            reviewMeta = { title: parsed.workoutTitle, dayTitles: parsed.dayTitles || {}, skipped: parsed.skipped || [] };
+            renderReview();
+            showReview();
+        }
+
+        function showReview() {
+            ['plans-tabbar', 'panel-plan-pros', 'panel-plan-scan'].forEach(id => document.getElementById(id).classList.add('hidden'));
+            document.getElementById('panel-plan-review').classList.remove('hidden');
+            const box = document.querySelector('#plans-modal > div');
+            if (box) box.scrollTop = 0;
+        }
+
+        function hideReview() {
+            const panel = document.getElementById('panel-plan-review');
+            if (!panel || panel.classList.contains('hidden')) return;
+            panel.classList.add('hidden');
+            document.getElementById('plans-tabbar').classList.remove('hidden');
+            switchPlansTab('scan');
+        }
+
+        function styleReviewSelect(sel) {
+            sel.className = 'shrink-0 w-[112px] text-[16px] font-bold rounded-xl px-2 py-2 border outline-none ' +
+                (sel.value ? 'bg-indigo-50 border-indigo-300 text-indigo-700' : 'bg-white border-slate-300 text-slate-500');
+        }
+
+        function makeDaySelect(value, onChange) {
+            const sel = document.createElement('select');
+            const opts = [['', 'Giorno…'], ...DAY_FULL.map((n, i) => [String(i), n]), ['all', 'Ogni giorno']];
+            opts.forEach(([v, l]) => { const o = document.createElement('option'); o.value = v; o.textContent = l; sel.appendChild(o); });
+            sel.value = value;
+            styleReviewSelect(sel);
+            sel.addEventListener('change', () => { styleReviewSelect(sel); onChange(sel.value); });
+            return sel;
+        }
+
+        function renderReview() {
+            setText('review-week-label', 'Settimana ' + formatRange(weeksList[selectedWeekIndex].monday));
+            const list = document.getElementById('review-list');
+            list.innerHTML = '';
+
+            if (reviewMeta.skipped.length) {
+                const w = document.createElement('div');
+                w.className = 'bg-amber-50 border border-amber-200 text-amber-800 text-[11px] rounded-xl p-2.5 leading-snug';
+                w.textContent = '⚠️ ' + reviewMeta.skipped.length + ' righe non riconosciute (ignorate): ' + reviewMeta.skipped.slice(0, 3).join(' | ') + (reviewMeta.skipped.length > 3 ? '…' : '');
+                list.appendChild(w);
+            }
+
+            const groups = [['exercise', '🏋️ Esercizi'], ['meal', '🥗 Pasti']];
+            groups.forEach(([kind, label]) => {
+                const idxs = reviewItems.map((it, i) => i).filter(i => reviewItems[i].kind === kind);
+                if (!idxs.length) return;
+                const head = document.createElement('div');
+                head.className = 'flex items-center justify-between gap-2 pt-1';
+                const t = document.createElement('p');
+                t.className = 'text-[11px] font-bold uppercase tracking-wider text-slate-400';
+                t.textContent = label + ' (' + idxs.length + ')';
+                head.appendChild(t);
+                const bulkWrap = document.createElement('div');
+                bulkWrap.className = 'flex items-center gap-1.5';
+                const bulk = makeDaySelect('', () => {});
+                bulk.options[0].textContent = 'Tutti a…';
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.textContent = 'Applica';
+                btn.className = 'text-[11px] font-bold text-indigo-600 bg-indigo-50 px-2.5 py-2 rounded-lg active:scale-95';
+                btn.addEventListener('click', () => {
+                    if (!bulk.value) { showToast('Scegli prima un giorno'); return; }
+                    idxs.forEach(i => { reviewItems[i].day = bulk.value; });
+                    renderReview();
+                });
+                bulkWrap.appendChild(bulk); bulkWrap.appendChild(btn);
+                head.appendChild(bulkWrap);
+                list.appendChild(head);
+
+                idxs.forEach(i => {
+                    const it = reviewItems[i], d = it.data;
+                    const row = document.createElement('div');
+                    row.className = 'flex items-center gap-2 bg-white border border-slate-200 rounded-2xl p-2.5';
+                    const info = document.createElement('div');
+                    info.className = 'min-w-0 flex-1';
+                    const a = document.createElement('p');
+                    a.className = 'text-sm font-bold text-slate-800 truncate';
+                    const b = document.createElement('p');
+                    b.className = 'text-[11px] text-slate-500 truncate';
+                    if (kind === 'exercise') { a.textContent = d.name; b.textContent = d.sets + ' • ' + d.load; }
+                    else { a.textContent = d.type + ': ' + d.name; b.textContent = d.kcal + ' kcal'; }
+                    info.appendChild(a); info.appendChild(b);
+                    row.appendChild(info);
+                    row.appendChild(makeDaySelect(it.day, v => { it.day = v; updateReviewSummary(); }));
+                    list.appendChild(row);
+                });
+            });
+            setReviewMode(reviewMode);
+            updateReviewSummary();
+        }
+
+        function updateReviewSummary() {
+            const n = reviewItems.filter(it => it.day !== '').length;
+            const btn = document.getElementById('review-save');
+            btn.textContent = n ? 'Salva e chiudi (' + n + ')' : 'Scegli almeno un giorno';
+            btn.className = 'w-full font-bold text-sm py-3.5 rounded-2xl shadow-sm transition ' +
+                (n ? 'bg-indigo-600 hover:bg-indigo-700 text-white active:scale-[0.98]' : 'bg-slate-200 text-slate-400');
+        }
+
+        function setReviewMode(mode) {
+            reviewMode = mode;
+            const on = 'py-2 text-xs font-bold rounded-lg transition bg-white text-indigo-600 shadow-xs';
+            const off = 'py-2 text-xs font-bold rounded-lg transition text-slate-500';
+            document.getElementById('mode-btn-replace').className = mode === 'replace' ? on : off;
+            document.getElementById('mode-btn-append').className = mode === 'append' ? on : off;
+            setText('review-mode-note', mode === 'replace'
+                ? 'Esercizi/pasti importati sostituiscono quelli già presenti nel giorno (solo per il tipo che importi).'
+                : 'Esercizi/pasti importati vengono aggiunti a quelli già presenti nel giorno.');
+        }
+
+        function saveImport() {
+            const assigned = reviewItems.filter(it => it.day !== '');
+            if (!assigned.length) { showToast('Scegli il giorno per almeno una riga'); return; }
+
+            const perDay = {};
+            assigned.forEach(it => {
+                const days = it.day === 'all' ? [0, 1, 2, 3, 4, 5, 6] : [Number(it.day)];
+                days.forEach(di => {
+                    perDay[di] = perDay[di] || { exercises: [], meals: [] };
+                    const c = JSON.parse(JSON.stringify(it.data));
+                    delete c.dayHint;
+                    c.id = c.id + '-' + di + '-' + perDay[di].exercises.length + perDay[di].meals.length;
+                    c.completed = false;
+                    (it.kind === 'exercise' ? perDay[di].exercises : perDay[di].meals).push(c);
+                });
+            });
+
+            const dayIdxs = Object.keys(perDay).map(Number).sort((a, b) => a - b);
+            dayIdxs.forEach(di => {
+                const day = weekData[di], add = perDay[di];
+                if (add.exercises.length) {
+                    day.exercises = reviewMode === 'replace' ? add.exercises : (day.exercises || []).concat(add.exercises);
+                    day.workoutTitle = reviewMeta.dayTitles[di] || reviewMeta.title;
+                    day.duration = day.exercises.length + ' esercizi';
+                }
+                if (add.meals.length) {
+                    day.meals = reviewMode === 'replace' ? add.meals : (day.meals || []).concat(add.meals);
+                }
+            });
+
+            const nameEl = document.getElementById('active-plan-name');
+            if (nameEl) nameEl.textContent = 'Scheda Personale (Importata)';
+            activePlanDays = JSON.parse(JSON.stringify(weekData));
+            selectedDayIndex = dayIdxs[0];
+            renderWeekSelector();
+            renderDayContent();
+
+            const total = assigned.length;
+            closePlansModal();
+            document.getElementById('ocr-raw-text').value = '';
+            const fl = document.getElementById('upload-filename-label');
+            if (fl) fl.textContent = '';
+            reviewItems = [];
+            showToast('Importati ' + total + ' elementi in ' + dayIdxs.length + ' giorni ✅');
         }
 
         // Trasforma righe di testo (anche con piccoli errori di OCR) in esercizi e pasti strutturati
@@ -2316,11 +2499,30 @@ ALIMENTAZIONE GIORNALIERA:
             const exercises = [];
             const meals = [];
             const skipped = [];
+            const dayTitles = {};
+            let currentDay = null;
 
             lines.forEach(raw => {
                 // Via i punti elenco (anche quelli letti male dall'OCR) e gli spazi doppi; × diventa x
-                const line = raw.replace(/^[\-–—•*·●○▪■□◦>»«°©®~|]+\s*/, '').replace(/^[eo]\s+(?=[A-ZÀ-Ý])/, '').replace(/[×✕✖]/g, 'x').replace(/\s{2,}/g, ' ').trim();
+                let line = raw.replace(/^[\-–—•*·●○▪■□◦>»«°©®~|]+\s*/, '').replace(/^[eo]\s+(?=[A-ZÀ-Ý])/, '').replace(/[×✕✖]/g, 'x').replace(/\s{2,}/g, ' ').trim();
                 if (!line) return;
+
+                // Intestazione di giorno (es. "Lunedì", "Martedì 12/10 - Petto", "Mer:")
+                const dayNames = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'];
+                const dayFull = line.match(/^(luned[iì]|marted[iì]|mercoled[iì]|gioved[iì]|venerd[iì]|sabato|domenica)(?![a-zà-ü])\.?(?:\s*\d{1,2}(?:[\/.]\d{1,2})?)?\s*[:\-–—]?\s*(.*)$/i);
+                const dayShort = line.match(/^(lun|mar|mer|gio|ven|sab|dom)\.?\s*:?$/i);
+                if (dayFull || dayShort) {
+                    const key = (dayFull ? dayFull[1] : dayShort[1]).slice(0, 3).toLowerCase();
+                    currentDay = dayNames.indexOf(key);
+                    const restOfLine = dayFull ? dayFull[2].trim() : '';
+                    if (!restOfLine) return;
+                    if (/\d+\s*x\s*\d+/i.test(restOfLine) || /^(Colazione|Pranzo|Cena|Spuntino|Merenda|Snack)\b/i.test(restOfLine)) {
+                        line = restOfLine;
+                    } else {
+                        dayTitles[currentDay] = restOfLine;
+                        return;
+                    }
+                }
 
                 const title = line.match(/^allenamento\b\s*[:\-–—]?\s*(.*)$/i);
                 if (title) {
@@ -2343,6 +2545,7 @@ ALIMENTAZIONE GIORNALIERA:
                     }
                     meals.push({
                         id: 'ocr-m-' + Date.now() + Math.random(),
+                        dayHint: currentDay,
                         type,
                         name: rest,
                         kcal,
@@ -2382,6 +2585,7 @@ ALIMENTAZIONE GIORNALIERA:
 
                     exercises.push({
                         id: 'ocr-e-' + Date.now() + Math.random(),
+                        dayHint: currentDay,
                         name,
                         sets,
                         load,
@@ -2401,45 +2605,7 @@ ALIMENTAZIONE GIORNALIERA:
                 if (line.length > 3) skipped.push(line);
             });
 
-            return { workoutTitle, exercises, meals, skipped };
-        }
-
-        function applyOCRToDay() {
-            if (!lastParsedOCRData) return;
-            const day = weekData[selectedDayIndex];
-            day.workoutTitle = lastParsedOCRData.workoutTitle;
-            if (lastParsedOCRData.exercises.length > 0) {
-                day.exercises = JSON.parse(JSON.stringify(lastParsedOCRData.exercises));
-            }
-            if (lastParsedOCRData.meals.length > 0) {
-                day.meals = JSON.parse(JSON.stringify(lastParsedOCRData.meals));
-            }
-
-            document.getElementById('active-plan-name').textContent = 'Scheda Personale (Importata)';
-            renderWeekSelector();
-            renderDayContent();
-            closePlansModal();
-            showToast(`Scheda importata in ${day.fullName}! ✅`);
-        }
-
-        function applyOCRToWeek() {
-            if (!lastParsedOCRData) return;
-            weekData.forEach((day, idx) => {
-                day.workoutTitle = lastParsedOCRData.workoutTitle;
-                if (lastParsedOCRData.exercises.length > 0) {
-                    day.exercises = JSON.parse(JSON.stringify(lastParsedOCRData.exercises)).map(e => ({ ...e, id: e.id + idx }));
-                }
-                if (lastParsedOCRData.meals.length > 0) {
-                    day.meals = JSON.parse(JSON.stringify(lastParsedOCRData.meals)).map(m => ({ ...m, id: m.id + idx }));
-                }
-            });
-
-            document.getElementById('active-plan-name').textContent = 'Scheda Personale (Tutta la settimana)';
-            activePlanDays = JSON.parse(JSON.stringify(weekData));
-            renderWeekSelector();
-            renderDayContent();
-            closePlansModal();
-            showToast('Scheda importata su tutta la settimana! 🚀');
+            return { workoutTitle, exercises, meals, skipped, dayTitles };
         }
 
         // =========================================================================
